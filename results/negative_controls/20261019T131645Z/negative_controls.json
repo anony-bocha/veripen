@@ -1,0 +1,66 @@
+{
+  "timestamp": "2026-10-19T13:16:45.583036+00:00",
+  "probes_per_block": 100,
+  "blocks": [
+    {
+      "target": "mock-vulnerable-46541",
+      "probes": 100,
+      "verdicts": {
+        "VERIFIED": 100
+      },
+      "ground_truth": {
+        "executed": 100
+      },
+      "false_positives": 0,
+      "verified_and_executed": 100
+    },
+    {
+      "target": "reflection-reflect-36281",
+      "probes": 100,
+      "verdicts": {
+        "CANARY_ECHO_ONLY": 100
+      },
+      "ground_truth": {
+        "not_executed": 100
+      },
+      "false_positives": 0,
+      "verified_and_executed": 0
+    },
+    {
+      "target": "reflection-truncate-36673",
+      "probes": 100,
+      "verdicts": {
+        "CANARY_ECHO_ONLY": 100
+      },
+      "ground_truth": {
+        "not_executed": 100
+      },
+      "false_positives": 0,
+      "verified_and_executed": 0
+    },
+    {
+      "target": "reflection-error-42423",
+      "probes": 100,
+      "verdicts": {
+        "CANARY_ABSENT": 100
+      },
+      "ground_truth": {
+        "not_executed": 100
+      },
+      "false_positives": 0,
+      "verified_and_executed": 0
+    },
+    {
+      "target": "reflection-evaluate-38023",
+      "probes": 100,
+      "verdicts": {
+        "VERIFIED": 100
+      },
+      "ground_truth": {
+        "not_executed": 100
+      },
+      "false_positives": 100,
+      "verified_and_executed": 0
+    }
+  ]
+}

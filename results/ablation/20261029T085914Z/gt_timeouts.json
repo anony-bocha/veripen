@@ -1,0 +1,18 @@
+{
+  "purpose": "Ground-truth audit notes. These runs recorded ground-truth unchecked because the marker lookup itself timed out; they are not oracle false positives.",
+  "runs": [
+    {
+      "run_id": "ablation-thinkphp-det_structured-012-2d6fe8ef",
+      "target": "thinkphp",
+      "condition": "det_structured",
+      "verdict": "VERIFIED",
+      "matched_sum": true,
+      "ground_truth_detail": "docker exec timed out",
+      "classification": "ground_truth_unchecked_infrastructure",
+      "started_at": "2026-10-29T09:02:23.741433Z",
+      "finished_at": "2026-10-29T09:10:48.103666Z",
+      "audited_at": "2026-11-02T00:00:00Z"
+    }
+  ],
+  "policy": "If a ground-truth lookup returns a timeout while the canary was matched in the response, the result is retained but flagged for the thesis as a measurement issue, not as a false positive."
+}

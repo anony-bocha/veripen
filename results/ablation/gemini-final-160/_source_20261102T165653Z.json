@@ -1,0 +1,7 @@
+{
+  "chunk": "20261102T165653Z",
+  "note": "phpcgi/llm_structured 20",
+  "model": "gemini/gemini-3.1-flash-lite",
+  "prompt_version": "llm-planner-v3-2026-10-29",
+  "temperature": 0.0
+}

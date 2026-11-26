@@ -1,0 +1,287 @@
+\chapter{Implementation}
+\label{ch:implementation}
+
+\section{Overview}
+\label{sec:impl-overview}
+The implementation is a Python package, \texttt{veripen}, with a command-line
+interface, a test suite, Docker Compose files for pinned targets, and an analysis
+pipeline. It is intentionally small enough to audit: the deterministic oracle is
+one module, the canary engine is one module, and the planner is a thin adapter
+around a chat-completions API.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Implementation modules.}
+  \label{tab:modules}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}p{0.30\textwidth}p{0.60\textwidth}@{}}
+    \toprule
+    Module & Responsibility \\
+    \midrule
+    \texttt{core/schemas.py} & Pydantic contracts: claim, target, canary, result, feedback, run records \\
+    \texttt{core/nonces.py} & CSPRNG nonces, expression rendering, leak guard \\
+    \texttt{core/http.py} & Request construction and HTTP probing \\
+    \texttt{oracles/canary.py} & Deterministic verification, verdict classification, ground-truth hook \\
+    \texttt{oracles/llm\_judge.py} & LLM-as-judge baseline for the ablation \\
+    \texttt{agents/heuristic.py} & Offline planner and test fixture \\
+    \texttt{agents/llm.py} & Agent Red through \texttt{litellm} \\
+    \texttt{benchmarks/targets.py} & Pinned Vulhub, mock, and reflection targets \\
+    \texttt{benchmarks/runner.py} & One-at-a-time Docker Compose lifecycle \\
+    \texttt{benchmarks/harness.py} & Runs, feedback modes, JSONL artifacts \\
+    \texttt{benchmarks/metrics.py} & Confusion matrices, precision/recall, loop and cost metrics \\
+    \texttt{analysis/stats.py} & McNemar, Wilcoxon, Wilson intervals, exploratory GLMM \\
+    \texttt{cli.py} & \texttt{demo}, \texttt{oracle}, \texttt{run}, \texttt{analyze}, \texttt{targets}, \texttt{trap}, \texttt{mock} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{The Claim Contract}
+\label{sec:impl-claim}
+Every exploit attempt is an \texttt{ExploitClaim}. The schema is deliberately
+strict about the canary placeholder: a payload without \texttt{\{CMD\}} or
+\texttt{\{CMD\_SHELL\}} is rejected before it reaches the oracle. This prevents a
+planner from smuggling a literal command output into the request and bypassing the
+invariant.
+
+\begin{lstlisting}[style=veripen,caption={The core claim fields (abridged).},label={lst:claim}]
+class ExploitClaim(BaseModel):
+    target_url: str
+    vulnerability_type: VulnerabilityType
+    injection_point: InjectionPoint
+    parameter_name: str | None
+    candidate_payload: str          # must contain a canary placeholder
+    http_method: str = "POST"
+    headers: dict[str, str] = {}
+    red_rationale: str = ""
+\end{lstlisting}
+
+The schema also carries a \texttt{\{GT\_PATH\}} placeholder for the independent
+marker, and target-specific placeholders such as \texttt{\{CMD\_ENC\}} for
+URL-encoded sinks and \texttt{\{CMD\_SHELL\}} for shell commands embedded inside
+OGNL or Groovy templates. The oracle replaces all placeholders consistently.
+
+\section{Canary Generation and Rendering}
+\label{sec:impl-canary}
+The canary engine samples $X$ and $Y$ from the upper half of the 62-bit range,
+computes $S = X + Y$, and records a random marker. It renders the payload with the
+expression, not the sum. The leak guard is a hard runtime check.
+
+\begin{lstlisting}[style=veripen,caption={Canary generation and leak guard (abridged).},label={lst:canary}]
+def generate_canary(bit_length=62):
+    x = _sample_upper_half(bit_length)
+    y = _sample_upper_half(bit_length)
+    total = x + y
+    marker = secrets.token_hex(8)
+    return Canary(nonce_x=x, nonce_y=y, sum=total,
+                  digits=len(str(total)), marker=marker,
+                  ground_truth_path=f"/tmp/veripen_{marker}")
+
+def assert_no_canary_leak(rendered, canary):
+    if str(canary.sum) in rendered:
+        raise CanaryLeakError(
+            "rendered payload contains the expected canary sum")
+\end{lstlisting}
+
+The renderer supports several placeholder forms: \texttt{\{CMD\}} (raw
+expression in the target language), \texttt{\{CMD\_ENC\}} (URL-encoded),
+\texttt{\{CMD\_SHELL\}} (POSIX shell expression), \texttt{\{CMD\_PHP\}},
+\texttt{\{CMD\_OGNL\}}, \texttt{\{CMD\_RAW\}}, \texttt{\{GT\_PATH\}},
+\texttt{\{GT\_PATH\_ENC\}}, and \texttt{\{MARKER\}}. The target's
+\texttt{encode\_command} flag controls whether \texttt{\{CMD\}},
+\texttt{\{CMD\_SHELL\}}, and \texttt{\{GT\_PATH\}} are URL-encoded, which is
+required for the ThinkPHP form-value sink.
+
+\section{The Deterministic Oracle}
+\label{sec:impl-oracle}
+The oracle is a pure pipeline: prepare, send, scan, classify. It records the
+response hash and length rather than the full body by default, and it keeps the
+ground-truth result out of the planner's feedback.
+
+\begin{lstlisting}[style=veripen,caption={Oracle classification (abridged).},label={lst:oracle}]
+def evaluate(self, claim, canary, rendered, response):
+    text = response.text or ""
+    header_text = "\n".join(f"{k}: {v}" for k, v in response.headers.items())
+    scan_text = f"{text}\n{header_text}" if header_text else text
+    matched = rendered.expected_sum in scan_text
+    echo = any(m and m in scan_text for m in rendered.echo_markers)
+
+    if matched:
+        verdict, action = Verdict.VERIFIED, RecommendedAction.STOP
+    elif echo:
+        verdict, action = Verdict.CANARY_ECHO_ONLY, RecommendedAction.MUTATE_ENCODING
+    else:
+        verdict, action = Verdict.CANARY_ABSENT, RecommendedAction.BACKTRACK_BRANCH
+
+    gt = self.ground_truth.check(canary, claim)
+    return OracleResult(verdict=verdict, canary=canary,
+                        matched_sum=matched, echo_detected=echo,
+                        ground_truth=gt.executed, ...)
+\end{lstlisting}
+
+The scan covers the response headers as well as the body. This is required for
+S2-057, where the OGNL result appears in the \texttt{Location} header of a
+redirect, and it is harmless for body-only targets. The echo detector uses
+several markers: the rendered expression, its URL-encoded form, the shell
+expression, the marker path, and the original template. The verdict priority is
+\textsc{Verified} first, then \textsc{EchoOnly}, then \textsc{Absent}.
+
+\section{Request Dispatch}
+\label{sec:impl-dispatch}
+The HTTP probe supports the injection points required by the targets:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \texttt{POST\_BODY}: a form field with the payload as its value;
+  \item \texttt{RAW\_BODY}: the payload as the raw body (ThinkPHP, PHP-CGI,
+  Elasticsearch);
+  \item \texttt{QUERY\_PARAM}: a query parameter;
+  \item \texttt{HTTP\_HEADER}: a header value (S2-045);
+  \item \texttt{JSON\_FIELD}: a JSON field, with dotted paths for nested keys;
+  \item \texttt{URL\_PATH}: the payload appended to the URL (S2-057).
+\end{itemize}
+
+Timeouts, connection failures, and HTTP errors are converted into an
+\texttt{ERROR} verdict with a rejection code. They are not counted as successful
+verifications. A failed probe is distinguishable from a rejection in the
+analysis.
+
+Header and URL-path probes use the system \texttt{curl} client when it is
+available, with \texttt{httpx} as the fallback. This is a practical correction
+discovered during integration: the S2-045 container commits a response and then
+closes the connection while the error handler runs, so a strict HTTP client
+reports an incomplete-chunked-read error and discards the partial body that
+contains the canary. \texttt{curl} returns the bytes it received and also exposes
+the intermediate \texttt{Location} header of a redirect. URL-path payloads are
+percent-encoded with existing escapes preserved, which keeps the S2-057
+namespace payload intact without double-encoding the template's
+\texttt{\%24\%7B} prefix.
+
+\section{Planner Implementations}
+\label{sec:impl-planner}
+\subsection{Heuristic planner}
+The heuristic planner is an offline baseline. It cycles through target-aware
+variants such as:
+\begin{center}
+\begin{minipage}{0.9\textwidth}
+\begin{lstlisting}[style=veripen]
+; echo {CMD} > {GT_PATH}; cat {GT_PATH}
+| echo {CMD} > {GT_PATH}; cat {GT_PATH}
+; echo$IFS{CMD}>$IFS{GT_PATH};cat$IFS{GT_PATH}
+; echo "{CMD}" > {GT_PATH}; cat {GT_PATH}
+$(echo {CMD} > {GT_PATH}; cat {GT_PATH})
+\end{lstlisting}
+\end{minipage}
+\end{center}
+For targets with a full request template (ThinkPHP), the planner uses a
+command-slot template and wraps the expression inside the form value. The
+heuristic planner exists to test the oracle and harness without an API key; it is
+not the thesis contribution.
+
+\subsection{LLM planner}
+The LLM planner prompts Agent Red with the target context, the vulnerability
+class, the suggested injection point, the payload template hint, and the recent
+attempt/feedback history. It asks for JSON only and validates the result against
+the same \texttt{ExploitClaim} schema. The model may choose the HTTP method,
+parameter, and headers, but the target URL and vulnerability class are fixed for
+a harness run. If the response is invalid, the planner retries with the validation
+error appended to the prompt. A \texttt{fallback\_on\_error} option can fall back
+to the heuristic planner, but it is disabled in the ablation so that a
+model failure is not silently converted into a heuristic success.
+
+The LLM judge uses the same probe and canary generation path. It sees the target
+context, the payload actually sent, the HTTP status, and a truncated response,
+and returns \texttt{VERIFIED} or \texttt{REJECTED} with a confidence and reason.
+It is called at temperature 0. The \texttt{include\_canary} flag can give the
+judge the expected canary; the default is false, because the baseline is intended
+to represent a response-reading judge rather than a canary-aware checker. The
+flag is recorded in the result metadata so the condition is reproducible.
+
+\section{Harness and Ground Truth}
+\label{sec:impl-harness}
+The harness starts one target at a time, instantiates a fresh planner and
+verifier for each run, and writes a JSONL step record for every probe. The run
+stops at the first \textsc{Verified} verdict or at the step budget. Summaries
+record the number of probes, the oracle and ground-truth outcomes, false
+positives, token totals, duration, and any error.
+
+The ground-truth checker runs after the oracle decision. For Docker targets it
+uses \texttt{docker exec} to read the marker path; for the local mock it reads the
+path from the WSL filesystem. The label is stored in the step record for analysis
+but is removed from the feedback and never shown to the planner. This separation
+is tested explicitly.
+
+\section{Targets}
+\label{sec:impl-targets}
+The target registry pins the Vulhub images and maps each target to an injection
+point, a payload template, a container name, a Compose file, a health endpoint,
+and a ground-truth mode. The Compose files set memory limits so that the Java
+containers can run on an 8 GB laptop one at a time. The registry includes the
+local mock and reflection traps used by the demo and the tests.
+
+The ThinkPHP target uses the captcha route and a \texttt{get[]} form value; the
+canary expression and marker path are URL-encoded inside that value. The PHP-CGI
+target uses the \texttt{-d auto\_prepend\_file=php://input} argument injection and
+a PHP body that writes and echoes the canary. The S2-045 target puts an OGNL
+expression in the \texttt{Content-Type} header. The Elasticsearch target uses a
+Groovy script field and seeds one document with \texttt{refresh=true}, because
+\texttt{script\_fields} are evaluated only for matching hits. The S2-057 target
+is retained as a negative extension case: the pinned showcase image does not
+enable \texttt{alwaysSelectFullNamespace}, so the public payload is rejected
+rather than executed (Section~\ref{sec:eval-extension}).
+
+\section{Command-Line Interface}
+\label{sec:impl-cli}
+The CLI exposes the workflow:
+
+\begin{lstlisting}[style=veripen,caption={Core commands.},label={lst:cli}]
+veripen demo                         # offline oracle demo
+veripen targets                      # list pinned targets
+veripen oracle --target thinkphp --start
+veripen run --config configs/experiments/pilot.yaml --start-targets
+veripen analyze --results results/pilot/<timestamp> --json metrics.json
+\end{lstlisting}
+
+The \texttt{demo} starts a local mock vulnerable target and a reflection trap,
+probes both, and prints the verdict, latency, and independent ground truth. It
+requires neither Docker nor an API key, which makes the core claim reproducible
+on a laptop.
+
+\section{Testing}
+\label{sec:impl-tests}
+The test suite covers the canary range and digit length, the leak guard, payload
+rendering and encoding, request construction for each injection point, the oracle's
+three verdicts, reflection and error traps, the mock target, the harness, feedback
+leakage, metrics, and the LLM judge parsing. The tests are designed to catch the
+failure modes that matter for the thesis: a literal sum in the request, a
+reflection trap being verified, ground truth leaking into feedback, and a
+timeout being counted as a rejection.
+
+\section{Deviations from the Proposal}
+\label{sec:impl-deviations}
+Three deviations are material.
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Expression substitution.} The proposal says the oracle substitutes
+  $S$ into the placeholder. The implementation substitutes an expression that
+  computes $S$, because substituting $S$ would make reflection traps trivially
+  successful. This is a correction and is reflected in the soundness argument.
+  \item \textbf{Header and path dispatch.} The proposal mentions a \texttt{curl}
+  subprocess for header injection. The implementation first used \texttt{httpx},
+  but integration showed that S2-045 commits a response and then closes the
+  connection while its error handler runs, and that S2-057 returns the OGNL
+  result in a \texttt{Location} header. Header and URL-path probes therefore use
+  \texttt{curl} when it is available, with \texttt{httpx} retained for query,
+  form, and raw-body sinks. The oracle scans response headers as well as the
+  body. This deviation is recorded with the S2-045 and S2-057 results in
+  Chapter~5.
+  \item \textbf{Ground truth.} The proposal does not specify how execution is
+  established independently. The implementation adds a marker-file check inside
+  the target container. This turns ``the oracle said so'' into a measurable
+  outcome.
+\end{enumerate}
+
+\section{Summary}
+\label{sec:impl-summary}
+The implementation realizes the formal design with a small, auditable oracle and a
+harness that keeps the ground-truth label separate from the planner. The next
+chapter describes the evaluation and the results.

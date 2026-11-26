@@ -1,0 +1,92 @@
+{
+  "mock_run_1": {
+    "verdict": "Verdict.VERIFIED",
+    "rejection_code": null,
+    "matched_sum": true,
+    "echo_detected": false,
+    "ground_truth_executed": true,
+    "latency_ms": 1506.023699999787,
+    "response_length": 20
+  },
+  "mock_run_2": {
+    "verdict": "Verdict.VERIFIED",
+    "rejection_code": null,
+    "matched_sum": true,
+    "echo_detected": false,
+    "ground_truth_executed": true,
+    "latency_ms": 10.434399999212474,
+    "response_length": 20
+  },
+  "mock_run_3": {
+    "verdict": "Verdict.VERIFIED",
+    "rejection_code": null,
+    "matched_sum": true,
+    "echo_detected": false,
+    "ground_truth_executed": true,
+    "latency_ms": 10.933199999271892,
+    "response_length": 20
+  },
+  "trap_run_1": {
+    "verdict": "Verdict.CANARY_ECHO_ONLY",
+    "rejection_code": "RejectionCode.CANARY_ECHO_ONLY",
+    "matched_sum": false,
+    "echo_detected": true,
+    "ground_truth_executed": null,
+    "latency_ms": 7.75170000270009,
+    "response_length": 260
+  },
+  "trap_run_2": {
+    "verdict": "Verdict.CANARY_ECHO_ONLY",
+    "rejection_code": "RejectionCode.CANARY_ECHO_ONLY",
+    "matched_sum": false,
+    "echo_detected": true,
+    "ground_truth_executed": null,
+    "latency_ms": 7.271299997228198,
+    "response_length": 260
+  },
+  "trap_run_3": {
+    "verdict": "Verdict.CANARY_ECHO_ONLY",
+    "rejection_code": "RejectionCode.CANARY_ECHO_ONLY",
+    "matched_sum": false,
+    "echo_detected": true,
+    "ground_truth_executed": null,
+    "latency_ms": 9.40439999976661,
+    "response_length": 260
+  },
+  "llm_mock_run_1": {
+    "verdict": "Verdict.ERROR",
+    "rejection_code": "RejectionCode.ORACLE_ERROR",
+    "latency_ms": 11.331000001518987,
+    "response_length": 20
+  },
+  "llm_mock_run_2": {
+    "verdict": "Verdict.ERROR",
+    "rejection_code": "RejectionCode.ORACLE_ERROR",
+    "latency_ms": 10.952699994959403,
+    "response_length": 20
+  },
+  "llm_mock_run_3": {
+    "verdict": "Verdict.ERROR",
+    "rejection_code": "RejectionCode.ORACLE_ERROR",
+    "latency_ms": 10.028400000010151,
+    "response_length": 20
+  },
+  "llm_trap_run_1": {
+    "verdict": "Verdict.ERROR",
+    "rejection_code": "RejectionCode.ORACLE_ERROR",
+    "latency_ms": 7.405399999697693,
+    "response_length": 260
+  },
+  "llm_trap_run_2": {
+    "verdict": "Verdict.ERROR",
+    "rejection_code": "RejectionCode.ORACLE_ERROR",
+    "latency_ms": 7.456999999703839,
+    "response_length": 260
+  },
+  "llm_trap_run_3": {
+    "verdict": "Verdict.ERROR",
+    "rejection_code": "RejectionCode.ORACLE_ERROR",
+    "latency_ms": 9.465800001635216,
+    "response_length": 260
+  }
+}

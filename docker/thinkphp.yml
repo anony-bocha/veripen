@@ -1,0 +1,8 @@
+services:
+  thinkphp:
+    image: vulhub/thinkphp:5.0.23
+    container_name: veripen-thinkphp
+    ports:
+      - "8081:80"
+    mem_limit: 512m
+    restart: "no"

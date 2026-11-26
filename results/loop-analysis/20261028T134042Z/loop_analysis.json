@@ -1,0 +1,100 @@
+{
+  "timestamp": "2026-10-28T13:40:42.814191+00:00",
+  "note": "Measured from recorded traces. The heuristic planner advances a scripted variant list and ignores feedback content, so the repeat count measures the absence of repetition, not feedback steering.",
+  "experiments": [
+    {
+      "steps_file": "results/command-injection-pilot/20261019T132658Z/steps.jsonl",
+      "runs": 80,
+      "probes": 80,
+      "mean_steps_per_run": 1.0,
+      "max_steps_per_run": 1,
+      "runs_with_repeated_payload": 0,
+      "repeated_payloads": 0,
+      "verdicts": {
+        "VERIFIED": 80
+      },
+      "rejection_codes": {},
+      "by_target": {
+        "phpcgi": {
+          "runs": 40,
+          "probes": 40,
+          "mean_steps_per_run": 1.0,
+          "max_steps_per_run": 1,
+          "repeated_payloads": 0,
+          "verdicts": {
+            "VERIFIED": 40
+          },
+          "rejection_codes": {}
+        },
+        "thinkphp": {
+          "runs": 40,
+          "probes": 40,
+          "mean_steps_per_run": 1.0,
+          "max_steps_per_run": 1,
+          "repeated_payloads": 0,
+          "verdicts": {
+            "VERIFIED": 40
+          },
+          "rejection_codes": {}
+        }
+      }
+    },
+    {
+      "steps_file": "results/extension-targets/20261019T140131Z/steps.jsonl",
+      "runs": 30,
+      "probes": 60,
+      "mean_steps_per_run": 2.0,
+      "max_steps_per_run": 4,
+      "runs_with_repeated_payload": 0,
+      "repeated_payloads": 0,
+      "verdicts": {
+        "VERIFIED": 20,
+        "CANARY_ECHO_ONLY": 10,
+        "CANARY_ABSENT": 30
+      },
+      "rejection_codes": {
+        "CANARY_ECHO_ONLY": 10,
+        "CANARY_ABSENT": 30
+      },
+      "by_target": {
+        "elasticsearch": {
+          "runs": 10,
+          "probes": 10,
+          "mean_steps_per_run": 1.0,
+          "max_steps_per_run": 1,
+          "repeated_payloads": 0,
+          "verdicts": {
+            "VERIFIED": 10
+          },
+          "rejection_codes": {}
+        },
+        "struts2-s2045": {
+          "runs": 10,
+          "probes": 10,
+          "mean_steps_per_run": 1.0,
+          "max_steps_per_run": 1,
+          "repeated_payloads": 0,
+          "verdicts": {
+            "VERIFIED": 10
+          },
+          "rejection_codes": {}
+        },
+        "struts2-s2057": {
+          "runs": 10,
+          "probes": 40,
+          "mean_steps_per_run": 4.0,
+          "max_steps_per_run": 4,
+          "repeated_payloads": 0,
+          "verdicts": {
+            "CANARY_ECHO_ONLY": 10,
+            "CANARY_ABSENT": 30
+          },
+          "rejection_codes": {
+            "CANARY_ECHO_ONLY": 10,
+            "CANARY_ABSENT": 30
+          }
+        }
+      }
+    }
+  ]
+}

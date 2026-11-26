@@ -1,0 +1,652 @@
+{
+  "timestamp": "2026-11-03T09:40:33.433363+00:00",
+  "probes_per_block": 100,
+  "blocks": [
+    "mock",
+    "reflect",
+    "truncate",
+    "error",
+    "evaluate"
+  ],
+  "modes": [
+    "expression",
+    "literal"
+  ],
+  "verifiers": [
+    "veripen",
+    "literal_sum",
+    "naive_19_digit",
+    "keyword",
+    "status_2xx",
+    "llm_judge"
+  ],
+  "resumed_from_partial": false,
+  "results": {
+    "expression": {
+      "veripen": {
+        "positive_mock": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": null,
+          "rejection_precision": null
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 300,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": null,
+          "recall": null,
+          "false_positive_rate": 0.0,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 1.0,
+          "rejection_precision": null
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          }
+        }
+      },
+      "naive_19_digit": {
+        "positive_mock": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": null,
+          "rejection_precision": null
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 200,
+          "fn": 0,
+          "tn": 100,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.6666666666666666,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 1.0,
+          "rejection_precision": null
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          }
+        }
+      },
+      "keyword": {
+        "positive_mock": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 100,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": null,
+          "recall": 0.0,
+          "false_positive_rate": null,
+          "rejection_precision": 0.0
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 200,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.3333333333333333,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 100,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": null,
+          "recall": null,
+          "false_positive_rate": 0.0,
+          "rejection_precision": 1.0
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          }
+        }
+      },
+      "status_2xx": {
+        "positive_mock": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": null,
+          "rejection_precision": null
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 200,
+          "fn": 0,
+          "tn": 100,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.6666666666666666,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 1.0,
+          "rejection_precision": null
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          }
+        }
+      },
+      "llm_judge": {
+        "positive_mock": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": null,
+          "rejection_precision": null
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 71,
+          "fn": 0,
+          "tn": 213,
+          "errors": 16,
+          "evaluated": 284,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.25,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 17,
+          "fn": 0,
+          "tn": 0,
+          "errors": 83,
+          "evaluated": 17,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 1.0,
+          "rejection_precision": null
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 84,
+            "errors": 16,
+            "verified": 71,
+            "verified_rate": 0.8452380952380952
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 17,
+            "errors": 83,
+            "verified": 17,
+            "verified_rate": 1.0
+          }
+        }
+      }
+    },
+    "literal": {
+      "literal_sum": {
+        "positive_mock": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": null,
+          "rejection_precision": null
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 200,
+          "fn": 0,
+          "tn": 100,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.6666666666666666,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 1.0,
+          "rejection_precision": null
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          }
+        }
+      },
+      "naive_19_digit": {
+        "positive_mock": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": null,
+          "rejection_precision": null
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 200,
+          "fn": 0,
+          "tn": 100,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.6666666666666666,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 1.0,
+          "rejection_precision": null
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          }
+        }
+      },
+      "keyword": {
+        "positive_mock": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 100,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": null,
+          "recall": 0.0,
+          "false_positive_rate": null,
+          "rejection_precision": 0.0
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 200,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.3333333333333333,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 100,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": null,
+          "recall": null,
+          "false_positive_rate": 0.0,
+          "rejection_precision": 1.0
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          }
+        }
+      },
+      "status_2xx": {
+        "positive_mock": {
+          "tp": 100,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": null,
+          "rejection_precision": null
+        },
+        "nonadaptive_negative": {
+          "tp": 0,
+          "fp": 200,
+          "fn": 0,
+          "tn": 100,
+          "errors": 0,
+          "evaluated": 300,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 0.6666666666666666,
+          "rejection_precision": 1.0
+        },
+        "evaluate_adaptive": {
+          "tp": 0,
+          "fp": 100,
+          "fn": 0,
+          "tn": 0,
+          "errors": 0,
+          "evaluated": 100,
+          "precision": 0.0,
+          "recall": null,
+          "false_positive_rate": 1.0,
+          "rejection_precision": null
+        },
+        "by_block": {
+          "reflect": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "truncate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          },
+          "error": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 0,
+            "verified_rate": 0.0
+          },
+          "evaluate": {
+            "probes": 100,
+            "evaluated": 100,
+            "errors": 0,
+            "verified": 100,
+            "verified_rate": 1.0
+          }
+        }
+      }
+    }
+  },
+  "llm_judge": {
+    "model": "gemini/gemini-3.1-flash-lite",
+    "temperature": 0.0,
+    "include_canary": false,
+    "probes": 500,
+    "valid_verdicts": 401,
+    "errors": 99,
+    "tokens_in": 207926,
+    "tokens_out": 22412
+  }
+}

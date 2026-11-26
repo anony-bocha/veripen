@@ -1,0 +1,223 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Background}
+\label{sec:background}
+Modern software systems and cloud infrastructures evolve faster than manual
+security auditing and procedural vulnerability scanning can scale. Autonomous
+penetration-testing systems based on large language models (LLMs) have emerged as
+a response to this gap. By combining natural-language reasoning with tool-use
+interfaces---command-line runners, browser automation, and the Model Context
+Protocol---these systems attempt to automate the audit lifecycle from host
+discovery and enumeration to exploitation and reporting
+\citep{addis2026, deng2024pentestgpt, zhu2024teams}.
+
+The promise is substantial: an agent can inspect an application, form a
+hypothesis, select a payload, send it, and decide what to try next without a human
+operator in the loop. The weakness is equally substantial. In controlled
+capture-the-flag (CTF) environments, agents can look competent while producing
+plausible but incorrect findings. An agent may misread an HTML form, classify a
+framework error page as evidence of remote code execution, or confidently
+describe an exploit that never executed. A recent survey of LLM-based
+cybersecurity agents identifies this failure mode---\emph{exploitation
+hallucination}---as a foundational reliability bottleneck
+\citep{addis2026}.
+
+The problem is not that LLMs are bad at generating payloads. The problem is that
+the systems around them often lack a trustworthy way to decide whether a payload
+worked. A verifier that judges the appearance of a response, rather than a fact
+about the target's execution state, will eventually be fooled by a target that
+reflects the payload, returns a generic error page, or emits synthetic
+diagnostic output.
+
+\section{Statement of the Problem}
+\label{sec:problem}
+Current verification mechanisms used by autonomous penetration-testing agents do
+not provide a deterministic, tool-grounded proof of execution. They typically
+fall into one of three categories.
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Regular expressions and keyword heuristics.} The agent scans the
+  response for strings such as \texttt{uid=}, \texttt{root:}, or a shell prompt.
+  This works when the target returns clean command output, but the same pattern
+  can appear in a reflected input, a framework error page, or a diagnostic
+  message. A target that echoes the payload verbatim will trigger the heuristic
+  without executing anything.
+  \item \textbf{LLM-as-a-judge.} A second LLM reads the response and decides
+  whether exploitation succeeded. This can handle unstructured output, but it is
+  probabilistic and pattern-matches on linguistic plausibility. A confident
+  error page can fool the judge, and repeated calls can produce different
+  verdicts on the same response.
+  \item \textbf{Tool-output inspection.} The agent checks whether a tool such as
+  \texttt{nmap}, \texttt{sqlmap}, or \texttt{hydra} reported success. This works
+  for tool-mediated exploits, but it collapses when the exploit vector is a
+  custom payload that the tool does not understand.
+\end{enumerate}
+
+These mechanisms share a common root: they judge \emph{appearance} rather than
+\emph{execution}. None of them grounds the claim in a fact that only the target's
+processor could have produced. Compounding the problem, raw error traces returned
+to the planner saturate the context window and drive degenerate reattempt loops:
+the agent repeats semantically identical payloads or stalls on a dead branch.
+
+The three categories above are the same three that the literature review
+documents in Section~\ref{sec:lit-verification}, and each one is answered with a
+countermeasure and a measured effect in Table~\ref{tab:improvements}. The rest of
+the thesis follows that trace: the problem statement here, the evidence that the
+problem is unsolved in Chapter~\ref{ch:literature}, the formal solution in
+Chapter~\ref{ch:methodology}, the implementation in
+Chapter~\ref{ch:implementation}, and the measurements in
+Chapter~\ref{ch:evaluation}.
+
+\section{Research Questions}
+\label{sec:rqs}
+This thesis asks four questions.
+
+\begin{description}[leftmargin=1.4em,style=nextline]
+  \item[RQ1 (Soundness).] On non-executing controls, how often does a
+  deterministic canary oracle return \textsc{Verified}, compared with an
+  LLM-as-judge verifier?
+  \item[RQ2 (Recall and rejection precision).] On executing targets, how often
+  does the deterministic oracle verify a genuine execution, and how often are
+  its rejections correct?
+  \item[RQ3 (Loop behaviour).] Does structured oracle feedback reduce the number
+  of probes spent on dead branches compared with raw feedback?
+  \item[RQ4 (Cost).] What are the token and wall-clock costs of the four
+  verifier/feedback conditions?
+\end{description}
+
+\section{Objectives}
+\label{sec:objectives}
+The general objective is to design, formalise, implement, and empirically
+evaluate \veripen, a deterministic exploit-verification framework for LLM-based
+autonomous penetration-testing agents.
+
+The specific objectives are:
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item Formalise Attacker--Verifier Separation as a state-transition model with
+  deterministic invariant verification.
+  \item Implement \agentblue, a non-generative oracle that verifies execution
+  claims using arithmetic canaries.
+  \item Integrate the oracle with a generative planner (\agentred) and structured
+  telemetry feedback.
+  \item Evaluate soundness, recall, rejection precision, loop behaviour, and
+  token efficiency through a 2$\times$2 ablation on containerised targets and a
+  same-response comparison of verification mechanisms.
+  \item Release a reproducible benchmark dataset and an open-source
+  implementation.
+\end{enumerate}
+
+\section{Contributions}
+\label{sec:contributions}
+The thesis makes four contributions.
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{An architectural pattern.} It formalises Attacker--Verifier
+  Separation for agentic security systems and derives a per-probe false-positive
+  bound under explicit assumptions.
+  \item \textbf{An implementation.} It provides an open-source oracle, planner
+  adapters, target harness, reflection traps, and statistical analysis code.
+  \item \textbf{A reproducible benchmark.} It defines a protocol and artifact
+  format for execution traces on pinned vulnerable applications, including an
+  independent ground-truth marker, and a 1,000-probe same-response corpus for
+  comparing verifiers.
+  \item \textbf{An evaluation design.} It isolates verifier quality from planner
+  quality with a $2\times2$ ablation that crosses verifier type with feedback
+  channel, and with a same-response baseline comparison.
+\end{enumerate}
+
+These are not claims about the field at large. Each contribution answers one of
+the three gaps identified in Section~\ref{sec:lit-gap} with a named artefact, a
+measured value, and a location in this document.
+Table~\ref{tab:contribution-map} is the traceability record used throughout the
+thesis: it states the promise, the artefact that delivers it, the evidence that
+demonstrates it, and the status of each line.
+
+\begin{table}[H]
+  \centering
+  \caption{Contributions mapped to research gaps, delivered artefacts, and
+  measured evidence. ``G1''--``G3'' refer to the gaps in
+  Section~\ref{sec:lit-gap}: G1, verification is a secondary component; G2, the
+  verification mechanisms judge appearance rather than execution; G3, no
+  per-probe false-positive guarantee is reported.}
+  \label{tab:contribution-map}
+  \footnotesize
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.20\textwidth}p{0.07\textwidth}p{0.26\textwidth}p{0.30\textwidth}p{0.11\textwidth}@{}}
+    \toprule
+    Promise (contribution) & Gap & Artefact delivered & Measured evidence & Status \\
+    \midrule
+    C1. Architectural pattern with a per-probe bound & G1, G3 & State-transition model, canary protocol, assumptions A1--A3, bound $10^{6}/(2^{62}-1)\approx2.2\times10^{-13}$ & Section~\ref{sec:method-soundness}; empirical counterpart 0/310 with a 95\% upper bound of 0.97\% & Delivered \\
+    C2. Working non-generative oracle & G1, G2 & \texttt{CanaryOracle}, planner adapters, LLM-judge baseline, Docker harness, four trap modes, CLI, 51 unit tests & 80/80 and 20/20 verified probes, 0 model tokens, 0.42\,s per primary run & Delivered \\
+    C3. Reproducible benchmark with independent ground truth & G2, G3 & Marker-file ground truth, 1,000-probe same-response corpus, JSONL trace format, pinned images & Sections~\ref{sec:eval-negative}--\ref{sec:eval-baselines}; artifacts listed in Appendix~\ref{app:reproducibility} & Delivered \\
+    C4. Evaluation design that isolates the verifier & G1, G2, G3 & $2\times2$ verifier/feedback ablation, same-response verifier comparison, Wilson and rule-of-three inference & Tables~\ref{tab:primary}--\ref{tab:baselines}; 500 probes per verifier, 0/300 for \veripen against 100--200/300; full generative-planner ablation 159/159 labelled probes, 0 FP & Delivered \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The LLM-as-judge comparison was at one point the known open cell: it is
+specified, implemented, and unit tested, and after a cloud API key became
+available every ablation cell was executed with the generative planner
+(Section~\ref{sec:eval-llm-ablation}). One limitation remains deliberately open:
+the adaptive-adversary row in Table~\ref{tab:improvements} is a documented
+failure of the response-only channel rather than a solved problem. Both are
+stated here so that the reader can see exactly which parts of the promise are
+backed by a measured result and which are open. A one-page visual summary of the
+same evidence, with the benchmark, the measured outcomes, and the prior-work
+comparison, is given in Figure~\ref{fig:evidence-dashboard}
+(Appendix~\ref{app:dashboard}). Appendix~\ref{app:compliance} is the full audit
+of the approved proposal against the submitted thesis: every objective,
+proposition, target, metric, analysis, and deliverable is listed with its
+status.
+
+\section{Scope and Delimitations}
+\label{sec:scope}
+The scope is deliberately bounded to \emph{synchronous, in-band execution sinks}
+($C_{\mathrm{in\text{-}band}}$): web applications where a vulnerable parameter's
+command output is returned in the same HTTP response. This includes OS command
+injection, PHP-CGI argument injection, OGNL injection, and Groovy script
+injection.
+
+The soundness guarantee is achieved by scoping to these sinks. The choice trades
+coverage breadth for a defensible claim. Explicitly out of scope are out-of-band
+channels such as blind callback-based vulnerabilities, client-side DOM execution
+(XSS), non-computational flaws such as IDOR and BOLA, asynchronous queue-based
+sinks, and any target that violates the assumptions stated in
+Chapter~\ref{ch:methodology}. These are acknowledged as future work.
+
+The primary quantitative evaluation uses the two PHP command-injection targets:
+ThinkPHP 5.0.23 and PHP-CGI 5.4.1 (CVE-2012-1823). The Java targets (Struts2
+S2-045, Struts2 S2-057, and Elasticsearch CVE-2015-1427) are included as
+extension studies because their canary propagation and independent ground truth
+are less controlled.
+
+\section{Significance}
+\label{sec:significance}
+Practitioners building agentic security tooling can adopt the deterministic
+oracle pattern to reduce false-positive exploit reports. Researchers studying
+LLM reliability can use the reflection traps and the ablation design as templates
+for evaluating agentic safety properties. The thesis also contributes a
+methodological correction: it makes the ground-truth label independent of the
+verifier and keeps that label away from the planner. Without this separation, an
+experiment can accidentally measure the planner's ability to guess the label
+rather than the verifier's ability to establish it.
+
+For defence applications, autonomous agents that verify their own effects reduce
+the risk of collateral damage from misattributed exploitation. A deterministic
+verifier that grounds its verdict in an independently confirmed execution fact---
+rather than in the appearance of success---supports auditable, explainable
+cyber operations. This is directly relevant to Ministry of Defence requirements
+for verifiable, bounded-risk autonomous tooling.
+
+\section{Thesis Structure}
+\label{sec:structure}
+Chapter~\ref{ch:literature} reviews LLM-based penetration testing and the
+verification bottleneck. Chapter~\ref{ch:methodology} presents the formal model,
+the canary protocol, the assumptions, and the experimental design.
+Chapter~\ref{ch:implementation} describes the implementation.
+Chapter~\ref{ch:evaluation} reports the evaluation and the statistical analysis.
+Chapter~\ref{ch:conclusion} discusses limitations, future work, and conclusions.
+The appendices contain the schema, a failure diagnostic, and a reproducibility
+checklist.

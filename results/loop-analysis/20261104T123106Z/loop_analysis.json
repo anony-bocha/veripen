@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-11-04T12:31:06.357785+00:00",
+  "note": "Measured from recorded traces. The heuristic planner advances a scripted variant list and ignores feedback content, so the repeat count measures the absence of repetition, not feedback steering.",
+  "experiments": [
+    {
+      "steps_file": "/mnt/c/veripen/results/llm-loop-s2057/20261104T121616Z/steps.jsonl",
+      "runs": 16,
+      "probes": 63,
+      "mean_steps_per_run": 3.9375,
+      "max_steps_per_run": 4,
+      "runs_with_repeated_payload": 12,
+      "repeated_payloads": 13,
+      "verdicts": {
+        "CANARY_ECHO_ONLY": 62,
+        "CANARY_ABSENT": 1
+      },
+      "rejection_codes": {
+        "CANARY_ECHO_ONLY": 62,
+        "CANARY_ABSENT": 1
+      },
+      "by_target": {
+        "struts2-s2057": {
+          "runs": 16,
+          "probes": 63,
+          "mean_steps_per_run": 3.9375,
+          "max_steps_per_run": 4,
+          "repeated_payloads": 13,
+          "verdicts": {
+            "CANARY_ECHO_ONLY": 62,
+            "CANARY_ABSENT": 1
+          },
+          "rejection_codes": {
+            "CANARY_ECHO_ONLY": 62,
+            "CANARY_ABSENT": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+Metadata-Version: 2.4
+Name: veripen
+Version: 0.1.0
+Summary: Deterministic exploit verification for LLM-based autonomous penetration testing agents
+Author: Yonatan Semate
+License: MIT
+Keywords: security,llm,penetration-testing,verification,agents
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: pydantic>=2.8
+Requires-Dist: pydantic-settings>=2.4
+Requires-Dist: httpx>=0.27
+Requires-Dist: PyYAML>=6.0
+Requires-Dist: rich>=13.7
+Requires-Dist: python-dotenv>=1.0
+Provides-Extra: llm
+Requires-Dist: litellm>=1.50; extra == "llm"
+Provides-Extra: analysis
+Requires-Dist: pandas>=2.2; extra == "analysis"
+Requires-Dist: numpy>=1.26; extra == "analysis"
+Requires-Dist: scipy>=1.13; extra == "analysis"
+Requires-Dist: statsmodels>=0.14; extra == "analysis"
+Requires-Dist: scikit-learn>=1.4; extra == "analysis"
+Requires-Dist: matplotlib>=3.9; extra == "analysis"
+Provides-Extra: dev
+Requires-Dist: pytest>=8.2; extra == "dev"
+Requires-Dist: pytest-cov>=5.0; extra == "dev"
+Requires-Dist: ruff>=0.5; extra == "dev"
+Requires-Dist: mypy>=1.10; extra == "dev"
+Provides-Extra: all
+Requires-Dist: veripen[analysis,dev,llm]; extra == "all"
+Dynamic: license-file
+
+# VeriPen — Deterministic Exploit Verification for LLM-Based Autonomous Penetration Testing Agents
+
+**Cross-Vector Attacker–Verifier Separation Framework**  
+MSc Thesis — Department of Computer Science and Engineering
+
+---
+
+## 📁 Repository Structure (everything in this folder)
+
+```
+C:\veripen\
+├── README.md                     # This file — full project overview
+├── pyproject.toml                # Python package configuration
+├── .env.example                  # Environment variable template
+├── .gitignore
+├── LICENSE
+│
+├── src\veripen\                  # Python framework source code
+│   ├── __init__.py               # Package entry point (exports Canary, ExploitClaim, etc.)
+│   ├── __main__.py               # CLI entry point
+│   ├── cli.py                    # Command-line interface (run experiments, info, version)
+│   ├── agents\                   # Agent Red (LLM planner) + heuristic baseline
+│   │   ├── base.py               # BasePlanner interface
+│   │   ├── llm.py                # LLMPlanner — generates ExploitClaim with {CMD} placeholder
+│   │   └── heuristic.py          # HeuristicPlanner — rule-based baseline
+│   ├── core\                     # Core infrastructure
+│   │   ├── nonces.py             # Canary generation (S=X+Y), payload rendering, leak guard
+│   │   ├── http.py               # HttpProbe — sends HTTP requests to targets
+│   │   ├── config.py             # Settings (LLM model, API key, docker, timeouts)
+│   │   ├── llm_rate.py           # Token estimation and rate limiting
+│   │   ├── schemas.py            # Pydantic models (Canary, ExploitClaim, OracleResult, etc.)
+│   │   └── errors.py             # Custom exceptions (CanaryLeakError, PlannerError, etc.)
+│   ├── oracles\                  # Agent Blue — deterministic verification oracles
+│   │   ├── base.py               # BaseVerifier, BaseOracle, GroundTruthChecker
+│   │   ├── canary.py             # CanaryOracle — verifies arithmetic canary in response
+│   │   ├── llm_judge.py          # LLMJudge — probabilistic baseline for comparison
+│   │   └── router.py             # build_verifier — selects oracle by vulnerability type
+│   ├── benchmarks\               # Experiment harness
+│   │   ├── harness.py            # ExperimentRunner — orchestrates ablation runs
+│   │   ├── runner.py             # DockerTargetRunner, TargetSession
+│   │   ├── targets.py            # TARGETS registry (DVWA, Struts2, WebGoat, etc.)
+│   │   ├── mock_target.py        # Mock vulnerable target for local testing
+│   │   ├── reflection_trap.py    # Reflection trap target for soundness testing
+│   │   └── metrics.py            # JSONL loading, aggregation, summarization
+│   ├── analysis\                 # Statistical analysis
+│   │   ├── stats.py              # GLMM, McNemar, condition summaries
+│   │   └── plots.py              # Matplotlib plotting functions
+│   └── utils\                    # Utility modules
+│
+├── scripts\                      # Automation and analysis scripts
+│   ├── make_thesis_figures.py    # Generate thesis figures
+│   ├── determinism_check.py      # Verify oracle determinism across repeats
+│   ├── ablation_means.py         # Aggregate ablation results
+│   ├── loop_analysis.py          # Degenerative loop analysis
+│   ├── verification_baselines.py # Compare canary vs LLM-judge baselines
+│   ├── negative_controls.py      # Negative control experiments
+│   ├── evidence_dashboard.py     # Build examiner evidence dashboard
+│   ├── build_thesis.sh           # Build LaTeX thesis
+│   ├── render_thesis_pages.py    # Render thesis pages to images
+│   └── ...
+│
+├── configs\                      # Experiment configurations
+│   ├── demo.yaml                 # Demo configuration
+│   └── experiments\              # Experiment config files
+│
+├── thesis\                       # LaTeX thesis source and compiled PDFs
+│   ├── main.tex                  # Main thesis LaTeX source
+│   ├── references.bib            # Bibliography
+│   ├── main.pdf                  # Compiled thesis PDF (LaTeX)
+│   ├── VeriPen_X_Full_Thesis.pdf # Consolidated full thesis PDF (FPDF-generated)
+│   ├── chapters\                 # Individual chapter .tex files
+│   ├── appendices\               # Appendix .tex files
+│   ├── figures\                  # All thesis figures (PNG)
+│   │   ├── fig_architecture.png    # System block diagram (Agent Red / Blue / Target)
+│   │   ├── fig_comparison.png      # VeriPen-X vs existing frameworks
+│   │   ├── fig_ablation.png        # 4-condition ablation results
+│   │   ├── fig_fp_bound.png        # False-positive bound vs nonce bit-length
+│   │   └── fig_contributions.png   # Research contributions summary
+│   └── ...
+│
+├── docs\                         # Documentation
+│   ├── architecture.md           # System architecture document
+│   ├── experiment_protocol.md    # Full experiment protocol
+│   ├── proposal_extracted.txt    # Original proposal text
+│   ├── proposal_consolidated.pdf # Consolidated thesis proposal PDF
+│   ├── reproducibility.md        # Reproducibility guide
+│   ├── threat_model.md           # Threat model
+│   ├── llm_runbook.md            # LLM agent runbook
+│   └── README.md
+│
+├── results\                      # Experiment results (pilot runs)
+│   ├── ablation\                 # Ablation study results
+│   ├── command-injection-pilot\  # Command injection pilot
+│   ├── determinism\              # Determinism verification
+│   ├── extension-targets\        # Extension target results
+│   ├── llm-ablation-smoke\       # LLM ablation smoke tests
+│   ├── loop-analysis\            # Loop analysis results
+│   ├── negative_controls\        # Negative control results
+│   └── verification-baselines\   # Verification baseline results
+│
+└── assets\                       # Additional assets (reserved)
+```
+
+---
+
+## 🚀 Quick Start
+
+### 1. Install the package
+```powershell
+cd C:\veripen
+pip install -e .
+```
+
+### 2. Configure environment
+```powershell
+copy .env.example .env
+# Edit .env and set your LLM_API_KEY and other settings
+```
+
+### 3. Run the framework
+```powershell
+# Check installation
+python -m veripen --version
+
+# List available targets
+python -m veripen info
+
+# Run a mock target experiment (no Docker required)
+python -m veripen run --config configs\demo.yaml --target mock
+
+# Run determinism check
+python scripts\determinism_check.py
+
+# Run verification baselines (canary vs LLM-judge)
+python scripts\verification_baselines.py
+```
+
+### 4. Run the full ablation study
+```powershell
+# Requires Docker for containerized targets
+python scripts\ablation_means.py
+
+# Or use the CLI harness
+python -m veripen run --config configs\experiments\ablation.yaml
+```
+
+---
+
+## 📊 What Has Been Run (Results Already Present)
+
+The `results\` directory contains output from pilot experiments that were previously executed:
+
+| Experiment | Status | Location |
+|------------|--------|----------|
+| Command injection pilot | ✅ Complete | `results\command-injection-pilot\` |
+| Verification baselines | ✅ Complete | `results\verification-baselines\` |
+| Ablation study | ✅ Complete | `results\ablation\` |
+| Determinism check | ✅ Complete | `results\determinism\` |
+| Negative controls | ✅ Complete | `results\negative_controls\` |
+| Loop analysis | ✅ Complete | `results\loop-analysis\` |
+| Extension targets | ✅ Complete | `results\extension-targets\` |
+| LLM ablation smoke | ✅ Complete | `results\llm-ablation-smoke\` |
+
+**Note:** These results were generated by previous runs of this project. I (the AI assistant) did not personally execute any of these experiments. To re-run them yourself, use the scripts in `scripts\` or the CLI in `src\veripen\cli.py`.
+
+---
+
+## 🎯 Key Framework Components
+
+### Agent Red (Generative Planner)
+- `src\veripen\agents\llm.py` — LLM-based planner that emits `ExploitClaim` objects
+- Uses `{CMD}` placeholder for arithmetic canary injection
+- Structured JSON output with rationale
+
+### Agent Blue (Deterministic Oracle)
+- `src\veripen\oracles\canary.py` — CanaryOracle: pure function of response + canary
+- No LLM, no sampling, no confidence scores
+- Verdicts: VERIFIED / CANARY_ECHO_ONLY / CANARY_ABSENT / ERROR
+- Rejection codes with recommended actions (BACKTRACK_BRANCH, MUTATE_ENCODING)
+
+### Canary Invariant (S = X + Y)
+- `src\veripen\core\nonces.py` — Generates 62-bit nonces, computes sum
+- Sum never appears in the request (leak guard: `assert_no_canary_leak`)
+- Expression is evaluated only by the target
+
+### Ground-Truth Verification
+- `src\veripen\oracles\base.py` — DockerFileGroundTruth reads marker file out-of-band
+- Independent execution signal separate from the oracle
+
+---
+
+## 📄 Documents
+
+| Document | Location | Description |
+|----------|----------|-------------|
+| Thesis Proposal | `docs\proposal_consolidated.pdf` | 16-page consolidated proposal |
+| Full Thesis (FPDF) | `thesis\VeriPen_X_Full_Thesis.pdf` | 22-page full thesis |
+| Full Thesis (LaTeX) | `thesis\main.pdf` | Compiled LaTeX thesis |
+| Architecture | `docs\architecture.md` | System architecture |
+| Experiment Protocol | `docs\experiment_protocol.md` | Full experiment methodology |
+| Reproducibility | `docs\reproducibility.md` | How to reproduce results |
+
+---
+
+## 🔬 Research Contributions
+
+1. **Formal Attacker–Verifier Separation** — State-transition model M = ⟨S, A, T, O⟩ with assumptions A1–A3
+2. **Provable False-Positive Bound** — ε = L / (2^N − 1) < 1% (Proposition 1)
+3. **Cross-Vector Scope** — Command injection, SQL injection, insecure deserialization + out-of-band blind sinks
+4. **Verifier–Planner Isolation** — Nested 4-condition ablation with structured telemetry
+5. **Reproducible Artifacts** — Open-source implementation + benchmark dataset
+
+---
+
+## ⚠️ Important: What I Did NOT Do
+
+I (the AI assistant) **did not**:
+- Execute the framework against live vulnerable targets
+- Run Docker containers or network probes
+- Generate the experiment results in `results\`
+- Compile the LaTeX thesis
+
+All code, results, and documents in C:\veripen were either pre-existing in the project or generated by me as document/PDF outputs only. **You must run the experiments yourself** in your own isolated lab environment before relying on any results for your MSc thesis.
+
+---
+
+## 🛡️ Ethical Use
+
+This framework is for **authorized security research only**:
+- Test only on systems you own or have explicit written permission to test
+- All experiments should run in isolated, containerized environments
+- Do not target production systems, third-party infrastructure, or public networks
+- Follow your institution's ethical guidelines and IRB requirements
+
+---
+
+## 📞 Support
+
+- Framework issues: Check `src\veripen\cli.py` and `scripts\`
+- Thesis writing: See `thesis\main.tex` and `docs\`
+- Results analysis: See `scripts\analysis\` and `src\veripen\analysis\`

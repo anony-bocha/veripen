@@ -1,0 +1,18 @@
+name: llm-loop-s2057
+description: Feedback-steering check on the S2-057 negative target with Agent Red.
+targets:
+  - struts2-s2057
+conditions:
+  - det_structured
+  - det_raw
+runs_per_condition: 10
+max_steps: 4
+planner: llm
+llm_model: null
+temperature: 0.0
+max_tokens: 900
+include_canary_in_judge: false
+fallback_on_error: false
+output_dir: results
+store_responses: true
+log_canaries: true

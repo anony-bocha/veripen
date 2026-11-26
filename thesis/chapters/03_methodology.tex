@@ -1,0 +1,407 @@
+\chapter{Methodology}
+\label{ch:methodology}
+
+\section{Research Design}
+\label{sec:method-design}
+The study uses a comparative experimental design. A four-condition 2$\times$2
+ablation isolates the effect of the verification mechanism (verifier type) from
+the effect of the feedback channel (raw versus structured). Targets are drawn from
+a standardised set of containerised vulnerable applications. The unit of analysis
+is a single probe (one claim, one response, one verdict), with runs as a secondary
+unit for loop and cost metrics.
+
+The design is \emph{nested} in the sense that runs are nested within targets and
+conditions. The same target instance is used for all conditions in a block, but
+the container is restarted between targets and the planner/verifier pair is
+instantiated fresh for each run. This reduces target-state carry-over while
+keeping the comparison paired at the target level.
+
+\section{Theoretical Model: Attacker--Verifier Separation}
+\label{sec:method-model}
+The verification process is modelled as a four-tuple
+$\mathcal{M} = \langle \mathcal{S}, \mathcal{A}, \mathcal{T}, \mathcal{O} \rangle$.
+
+\begin{description}[leftmargin=1.4em,style=nextline]
+  \item[State space $\mathcal{S}$.] A state $s \in \mathcal{S}$ is a tuple
+  $\langle G, F, H, b \rangle$, where $G = (V,E)$ is the hypothesis search tree,
+  $F \subseteq V$ is the active frontier, $H$ is the interaction history, and
+  $b \in \mathbb{N}$ is the remaining step budget.
+  \item[Action space $\mathcal{A}$.] An action $a \in \mathcal{A}$ is an
+  \texttt{ExploitClaim}, specifying a target tuple $\langle u, p, \tau \rangle$
+  (URL, parameter, payload template), an injection point, and an HTTP method.
+  \item[Deterministic oracle $\mathcal{O}$.]
+Non-generative mapping $\mathcal{O}: \mathcal{R} \times \mathcal{K} \to \mathcal{V}$
+
+$\mathcal{V} = \{\textsc{Verified}, \textsc{EchoOnly}, \textsc{Absent}, \textsc{Error}, \textsc{Retry}\}$.
+$\mathcal{R}$: response buffers; $\mathcal{K}$: canary pairs. No LLM, no sampling.
+$\textsc{Error}$: probe failure before verdict (e.g. connection refused); $\textsc{Retry}$: recommended action after $\textsc{Error}$.
+  \item[Transition relation $\mathcal{T}$.] A stochastic kernel
+  $\mathcal{T}: \mathcal{S} \times \mathcal{A} \times
+  \operatorname{Image}(\mathcal{O}) \to \Delta(\mathcal{S})$ that updates the
+  frontier $F$ and the history $H$ based on the oracle's structured feedback.
+\end{description}
+
+The key architectural property is that $\mathcal{O}$ does not receive the
+planner's natural-language rationale and does not call a generative model. Its
+decision is a pure function of the response and the expected canary. The planner
+may be arbitrarily stochastic; the oracle is not.
+
+\section{The Canary Invariant}
+\label{sec:method-canary}
+\subsection{Nonce generation}
+Let $N$ be the nonce bit length. The oracle samples $X$ and $Y$ independently and
+uniformly from
+\[
+  \mathcal{U}_N = \{2^{N-1}, 2^{N-1}+1, \ldots, 2^N-1\}.
+\]
+It computes $S = X + Y$. The support of $S$ is
+\[
+  \{2^N, 2^N+1, \ldots, 2^{N+1}-2\}.
+\]
+For $N=62$, every value in this range has exactly $D_S = 19$ decimal digits. The
+choice of 62 rather than 64 is deliberate: POSIX shells, PHP, OGNL, and Groovy
+use signed 64-bit integer arithmetic in the target images, and a 64-bit nonce sum
+can exceed $2^{63}-1$ and wrap to a negative value. At $N=62$ the sum lies in
+$[2^{62}, 2^{63}-2]$, so the canary remains computable by the target while the
+support size is still $2^{62}-1$. The implementation checks the constant-digit
+property at generation time and refuses bit lengths whose sum range crosses a
+power of ten.
+
+\subsection{Expression substitution, not sum substitution}
+The oracle renders the payload with an \emph{expression} that computes $S$, not
+with the literal value of $S$. For a POSIX shell sink the expression is
+\[
+  E_{\mathrm{sh}}(X,Y) = \texttt{\$((}X\texttt{+}Y\texttt{))},
+\]
+for PHP, OGNL, and Groovy it is $E(X,Y) = (X+Y)$ inside the framework-specific
+wrapper, and for target-specific sinks the template supplies the surrounding
+syntax. The literal decimal string of $S$ never enters the request. A runtime
+guard, \texttt{assert\_no\_canary\_leak}, rejects any rendered payload that
+contains $S$.
+
+This decision is central. If the oracle substituted $S$ itself, a target that
+simply echoed the request would echo $S$, and the oracle would falsely verify it.
+The proposal's phrase ``substitute $S$ into \texttt{\{CMD\}}'' is ambiguous on
+this point; the implementation resolves the ambiguity in favour of the expression
+and derives the soundness argument accordingly.
+
+\subsection{Independent execution marker}
+For command-injection targets, the payload also contains a fresh marker path
+\[
+  m = \texttt{/tmp/veripen\_} \langle \text{random hex} \rangle.
+\]
+The injected command writes $S$ to $m$ and then cats $m$ into the response. The
+harness reads $m$ out-of-band after the oracle decision. This gives an
+independent execution signal that does not depend on the oracle's response scan.
+The marker path is unrelated to $S$, so a reflection trap that echoes the request
+does not create the file.
+
+\section{Assumptions}
+\label{sec:method-assumptions}
+The formal claims are conditional on the following assumptions. They are stated
+explicitly because the proposal's original A1--A3$'$ and B1--B3 were not defined.
+
+\begin{assumption}[Synchronous in-band execution]
+\label{ass:a1}
+The vulnerable sink executes the injected command or expression synchronously and
+returns its output in the same HTTP response that the oracle reads. Out-of-band,
+blind, asynchronous, and client-side sinks are out of scope.
+\end{assumption}
+
+\begin{assumption}[Non-executing response independence]
+\label{ass:a2}
+A non-executing target's response does not contain $S$ unless it can derive $S$
+from the request. Simple reflection echoes the request payload (which contains
+the expression, not $S$), and generic error pages do not contain an arbitrary
+19-digit number equal to $S$.
+\end{assumption}
+
+\begin{assumption}[Observable, bounded response]
+\label{ass:a3}
+The response body and headers are available to the oracle without truncation
+before the canary position, and their encoding preserves ASCII digits. Headers are
+included because some framework sinks return the OGNL result in a
+\texttt{Location} header. If a proxy truncates the response before the sum, the
+oracle may return \textsc{Absent} (a false negative), not \textsc{Verified}.
+\end{assumption}
+
+\begin{assumption}[No canary leakage]
+\label{ass:a3prime}
+The rendered request contains neither $S$ nor an encoding of $S$. The
+implementation enforces this at runtime. The nonces and the expected sum are
+generated after the planner's payload is fixed and are never returned to the
+planner.
+\end{assumption}
+
+\begin{assumption}[Canary syntax validity]
+\label{ass:b1}
+The substituted expression is syntactically valid in the sink's language:
+\texttt{\$((X+Y))} for POSIX shell, $(X+Y)$ inside PHP/OGNL/Groovy, and the
+target-specific wrapping required by the framework.
+\end{assumption}
+
+\begin{assumption}[Output preservation]
+\label{ass:b2}
+The target's output pipeline preserves the decimal digits of the sum. HTML
+escaping of digits is harmless; arithmetic reformatting with separators or a
+non-text encoding would break the scan.
+\end{assumption}
+
+\begin{assumption}[Ground-truth marker]
+\label{ass:b3}
+For targets with an independent checker, the command writes $S$ to a fresh marker
+path that the harness can read. Targets without this property are evaluated
+descriptively and excluded from precision/recall claims.
+\end{assumption}
+
+\section{Soundness}
+\label{sec:method-soundness}
+Let $F$ be the event that the target did not execute the command, and $V$ the
+event that the oracle returns \textsc{Verified}. Let $N$ be the nonce bit-length
+($N=62$) and $L$ the number of candidate digit positions in the response.
+
+Each nonce $X,Y$ is uniform over $\{0,\dots,2^N-1\}$, so $S=X+Y$ has a triangular
+distribution on $\{0,\dots,2^{N+1}-2\}$. Its maximum point probability occurs at
+$S=2^N$, where $\Pr(S=2^N)=2^{-N}$. By a union bound over positions, the
+probability that $S$ appears accidentally at any one of $L$ positions is at most
+$L \cdot 2^{-N}$.
+
+\begin{proposition}[Soundness of positive verification]
+\label{prop:soundness}
+Under Assumptions~\ref{ass:a1}--\ref{ass:a3prime}, the per-probe false-positive
+probability satisfies
+\begin{equation}
+  \Pr(V \mid F) \;\le\; L \cdot 2^{-N}.
+  \label{eq:soundness}
+\end{equation}
+\end{proposition}
+
+For $N=62$ and a conservative $L = 10^6$ bytes,
+\[
+  \Pr(V \mid F) \;\le\; 10^6 \cdot 2^{-62} \;\approx\; 2.2 \times 10^{-13}.
+\]
+This is a per-probe bound, not a family-wise bound. It is conditional on
+Assumption~\ref{ass:a2}: a target that evaluates the arithmetic expression
+without executing the command violates the assumption and can defeat the oracle.
+The \texttt{evaluate} reflection trap in the implementation is a concrete
+counterexample, and Chapter~\ref{ch:evaluation} reports it separately rather than
+hiding it.
+
+The proposal's bound $(L-D_S+1)/(2^N-1)$ is a position-counting variant. The
+union bound in \cref{eq:soundness} is used here because it is easier to defend and
+does not depend on overlap corrections. Because $S=X+Y$ is triangular rather than
+uniform, using $1/(2^N-1)$ would understate the maximum point probability
+($2^{-N}$ rather than $\approx 2^{-(N+1)}$); the bound above uses the correct
+maximum.
+
+\section{Recall and Rejection Precision}
+\label{sec:method-recall}
+Let $\delta_{\mathrm{trunc}}$ be the probability that a genuinely executing
+target's output is truncated or transformed before the oracle sees it, $p$ the
+prior probability of execution for a probe, and $\epsilon$ the soundness bound in
+\cref{eq:soundness}.
+
+\begin{proposition}[Conditional recall and rejection precision]
+\label{prop:recall}
+Assuming the oracle verifies all non-truncated executions
+(Assumptions~\ref{ass:a1}, \ref{ass:b1}, \ref{ass:b2}), recall satisfies
+\begin{equation}
+  \mathrm{Recall} = \Pr(V \mid \text{Executed}) \;\ge\; 1 - \delta_{\mathrm{trunc}},
+  \label{eq:recall}
+\end{equation}
+and for a rejection $R$ (any verdict other than \textsc{Verified}), Bayes' rule
+gives
+\begin{equation}
+  \Pr(\neg \text{Executed} \mid R)
+  \;\ge\;
+  \frac{(1-\epsilon)(1-p)}
+       {(1-\epsilon)(1-p) + p\,\delta_{\mathrm{trunc}}}.
+  \label{eq:rejection}
+\end{equation}
+\end{proposition}
+
+This is the conditional rejection precision. It degrades when truncation is
+common or when executions are rare. The thesis reports the empirical version from
+labelled probes, not only the formula.
+
+\section{Loop Elimination}
+\label{sec:method-loop}
+Let $T_{\mathrm{absent}}$ be the number of steps a planner would spend on a dead
+branch if it received no useful negative signal, and let $\rho$ be the
+probability that the planner follows the oracle's
+\textsc{BacktrackBranch}/\textsc{MutateEncoding} guidance.
+
+\begin{proposition}[Loop elimination]
+\label{prop:loop}
+Under steering compliance $\rho$, the expected number of degenerative
+re-examinations is
+\begin{equation}
+  \mathbb{E}[|L_{\mathrm{deg}}|] = (1-\rho)\,T_{\mathrm{absent}}.
+  \label{eq:loop}
+\end{equation}
+\end{proposition}
+
+This is a behavioural proposition, not a property of the oracle alone. The
+harness measures steps per run, repeated payload hashes, and the number of probes
+after the first rejection. The LLM planner's steering compliance is an empirical
+quantity; the heuristic planner provides a transparent lower bound.
+
+\section{System Architecture}
+\label{sec:method-architecture}
+\begin{figure}[htbp]
+  \centering
+  \fbox{\begin{minipage}{0.92\textwidth}
+    \centering
+    \textbf{\agentred} (generative planner) \\
+    $\downarrow$ \texttt{ExploitClaim} with \texttt{\{CMD\}} and \texttt{\{GT\_PATH\}} \\
+    \textbf{HTTP dispatcher} (POST/raw/query/header/JSON/path) \\
+    $\downarrow$ \\
+    \textbf{Target} (Vulhub container, mock, or reflection trap) \\
+    $\downarrow$ response buffer \\
+    \textbf{\agentblue} (deterministic oracle) \\
+    $\downarrow$ \textsc{Verified} / \textsc{EchoOnly} / \textsc{Absent} \\
+    \textbf{Structured feedback} $\rightarrow$ planner update
+  \end{minipage}}
+  \caption{VeriPen separates generative planning from deterministic verification.
+  The oracle never calls an LLM, and the ground-truth marker is read by the
+  harness, not by the planner.}
+  \label{fig:architecture}
+\end{figure}
+
+\agentred{} is a generative planner implemented through \texttt{litellm} using a
+lightweight instruction-following model at low temperature. It emits
+\texttt{ExploitClaim} objects with a \texttt{\{CMD\}} placeholder that the oracle
+substitutes with the arithmetic expression.
+
+\agentblue{} operates without an LLM. It generates nonces, normalises payloads,
+dispatches probes, and evaluates the response buffer. The implementation supports
+POST body, raw body, query parameter, HTTP header, JSON field, and URL-path
+dispatch. Header and URL-path probes use the system \texttt{curl} client when it
+is available, because framework error handlers can truncate a chunked response
+after committing the canary and because some URL-path sinks return the result in
+a \texttt{Location} header; \texttt{httpx} remains the control backend for
+query, form, and raw-body sinks. The oracle scans response headers as well as
+the body. The router selects the expression language by vulnerability type, while
+target templates supply framework-specific wrapping.
+
+\section{Targets and Sampling}
+\label{sec:method-targets}
+A set of containerised vulnerable applications is selected from Vulhub, spanning
+two language families (PHP and Java) and several distinct in-band execution
+mechanisms. The pinned targets are:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item ThinkPHP 5.0.23 (PHP command injection through the captcha route).
+  \item PHP-CGI 5.4.1, CVE-2012-1823 (PHP-CGI argument injection).
+  \item Apache Struts2 S2-045, CVE-2017-5638 (OGNL in a Content-Type header).
+  \item Apache Struts2 S2-057, CVE-2018-11776 (OGNL in a URL path).
+  \item Elasticsearch 1.4.2, CVE-2015-1427 (Groovy script injection).
+\end{itemize}
+
+A dedicated adversarial reflection trap is also constructed. It has four modes:
+\texttt{reflect} (echo the request), \texttt{truncate} (echo a prefix),
+\texttt{error} (return a plausible 500 page), and \texttt{evaluate} (compute the
+expression without executing a command).
+
+The primary quantitative analysis uses the two PHP command-injection targets
+because the command-injection path and independent marker ground truth are
+implemented and tested. The Java targets are extension studies: they exercise the
+same oracle concept but their canary propagation is more framework-specific and
+their ground truth is less controlled.
+
+\section{Ablation Design}
+\label{sec:method-ablation}
+The four conditions cross verifier type with feedback channel:
+
+\begin{table}[htbp]
+  \centering
+  \caption{The four experimental conditions.}
+  \label{tab:conditions}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Condition & Verifier & Feedback \\
+    \midrule
+    \texttt{det\_structured} & deterministic canary oracle & structured \\
+    \texttt{det\_raw} & deterministic canary oracle & raw excerpt \\
+    \texttt{llm\_structured} & LLM-as-judge & structured \\
+    \texttt{llm\_raw} & LLM-as-judge & raw excerpt \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The verifier is crossed with the feedback channel because the claim is about
+verification, not prompt formatting. In the raw conditions the planner receives
+the verdict, a short observation, and a truncated response excerpt. In the
+structured conditions it receives a compact \texttt{Feedback} object with a
+rejection code and recommended action. Neither condition exposes the
+ground-truth label.
+
+\section{Data Collection}
+\label{sec:method-data}
+For each $(\text{target}, \text{condition})$ pair, multiple independent runs are
+executed. The evaluation uses twenty runs per primary target and condition and
+ten runs per extension target; Section~\ref{sec:eval-procedure} records the
+executed sample used, and the LLM-cell re-execution is reported separately in
+Section~\ref{sec:eval-llm-ablation}. Each run terminates at the first
+\textsc{Verified} verdict or when the
+step budget is exhausted. Every step is logged to a JSONL file with the claim,
+verdict, rejection code, feedback, response hash, tokens in/out, latency, and
+canary identifier. The harness also records an independent ground-truth result
+for targets that provide a marker path.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Evaluation metrics.}
+  \label{tab:metrics}
+  \begin{tabular}{@{}p{0.36\textwidth}p{0.54\textwidth}@{}}
+    \toprule
+    Metric & Purpose \\
+    \midrule
+    Per-probe false-positive rate & Soundness under \cref{eq:soundness} \\
+    Recall within $C_{\mathrm{in\text{-}band}}$ & Completeness under \cref{eq:recall} \\
+    Rejection precision & Correctness of negative verdicts under \cref{eq:rejection} \\
+    Degenerative loop count & Loop behaviour across conditions \\
+    Token consumption & Cost per run across conditions \\
+    Wall-clock latency & Speed comparison \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Data Analysis}
+\label{sec:method-analysis}
+The primary descriptive analysis is a confusion matrix per condition, target, and
+trap mode, with Wilson 95\% intervals. Paired comparisons use exact McNemar tests
+on target-level run outcomes for deterministic versus LLM verifier and structured
+versus raw feedback. The loop metric uses a Wilcoxon signed-rank test on paired
+steps per run, or a bootstrap if the distribution is degenerate. Token and latency
+costs are reported with bootstrap intervals.
+
+The proposal's primary inferential model was a generalised linear mixed model
+(GLMM) with a logit link and a random intercept grouped by target container. That
+model is retained as an exploratory analysis, but it is not the primary basis for
+the claim. With five or six target clusters, and only two primary targets, the
+random-intercept variance is weakly identified. The thesis therefore treats
+paired tests and descriptive intervals as primary, and reports the GLMM with an
+explicit caveat.
+
+Statistical analysis is performed in Python using \texttt{statsmodels},
+\texttt{scipy}, and \texttt{scikit-learn}. The implementation also provides a
+bootstrap and Wilson interval helper so that the main results do not depend on a
+single asymptotic approximation.
+
+\section{Ethical Considerations}
+\label{sec:method-ethics}
+All experiments are conducted in isolated, locally hosted containerised
+environments. No production systems, third-party infrastructure, or public
+networks are targeted. No personally identifiable information, credentials, or
+real user data are collected. The vulnerable containers are intentionally exposed
+only on \texttt{127.0.0.1} and are stopped after each target block. Because the
+work does not involve human subjects, IRB review is not expected to be required;
+institutional ethical guidelines for cybersecurity research are followed.
+
+\section{Summary}
+\label{sec:method-summary}
+This chapter defined the formal model, the canary protocol, the assumptions, the
+soundness and recall bounds, the loop proposition, the target set, the ablation,
+and the analysis plan. The next chapter describes the implementation that realizes
+this design.

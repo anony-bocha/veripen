@@ -1,0 +1,729 @@
+\chapter{Evaluation}
+\label{ch:evaluation}
+
+\section{Experimental Setup}
+\label{sec:eval-setup}
+The evaluation runs on a Windows 11 laptop with an AMD Ryzen 5 5500U (6 cores,
+12 threads), 8 GB of RAM, and an NVMe SSD, with Docker Engine running inside WSL2
+(Ubuntu). The target containers are pinned to the images in
+Table~\ref{tab:targets}. Only one target container runs at a time, and each
+Compose project is isolated with its own project name. The Java targets are
+limited to 768 MB (Struts2) or 1 GB (Elasticsearch) so that the host remains
+responsive. The end-to-end experiments were executed on 19 October 2026, and the
+same-response baseline experiment on 20 October 2026.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Pinned targets and their role in the evaluation.}
+  \label{tab:targets}
+  \small
+  \begin{tabular}{@{}p{0.20\textwidth}p{0.34\textwidth}p{0.40\textwidth}@{}}
+    \toprule
+    Target & Image & Role \\
+    \midrule
+    ThinkPHP 5.0.23 & \texttt{vulhub/\allowbreak thinkphp:\allowbreak 5.0.23} & Primary command-injection target \\
+    PHP-CGI 5.4.1 & \texttt{vulhub/\allowbreak php:\allowbreak 5.4.1-cgi} & Primary argument-injection target \\
+    Struts2 S2-045 & \texttt{vulhub/\allowbreak struts2:\allowbreak 2.3.30} & OGNL extension target \\
+    Struts2 S2-057 & \texttt{vulhub/\allowbreak struts2:\allowbreak 2.3.34-\allowbreak showcase} & OGNL path extension (negative) \\
+    Elasticsearch 1.4.2 & \texttt{vulhub/\allowbreak elasticsearch:\allowbreak 1.4.2} & Groovy extension target \\
+    Reflection traps & local Python servers & Negative controls \\
+    Mock target & local Python server & Positive control \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Procedure}
+\label{sec:eval-procedure}
+For each target, the harness starts the Compose service, waits for a health
+check, and runs the configured conditions. A fresh planner and verifier are
+created for each run. The run stops at the first \textsc{Verified} verdict or at
+the step budget. Every probe is written to \texttt{steps.jsonl}; each run is
+summarised in \texttt{summaries.jsonl}. The independent marker is read after the
+oracle verdict and is never shown to the planner.
+
+The pilot used six runs on the two primary targets to validate that the payloads
+reach the sink, the containers are healthy, and the marker files are created.
+Pilot data are excluded from the final tables. The evaluation proceeded in two
+stages. The deterministic cells were first run with the heuristic planner in
+twenty runs per $(\text{target}, \text{condition})$ on ThinkPHP and PHP-CGI,
+giving 80 labelled probes, together with the extension study (ten runs per
+target on S2-045, S2-057, and Elasticsearch, 60 probes). The full
+four-condition ablation was then re-executed with the generative planner
+(\agentred) in every cell after a cloud API key became available: Gemini 3.1
+Flash-Lite at temperature zero, 20 runs per target and condition on both
+primary targets, giving another 80 runs (162 probes, of which 159 carry a
+ground-truth label; three unlabelled probes are explained in
+Section~\ref{sec:eval-llm-ablation}). The 500-probe LLM-judge soundness
+benchmark and the repeated-evaluation determinism comparison for the LLM judge
+are reported in Sections~\ref{sec:eval-baselines}
+and~\ref{sec:eval-determinism}. No result is imputed: every unrun cell is
+labelled, and infrastructure failures that occurred around the LLM runs are
+quarantined rather than discarded silently
+(Appendix~\ref{app:compliance}).
+
+The Elasticsearch target needs one seeded document because
+\texttt{script\_fields} are evaluated only for matching hits. The harness performs
+this fixture step itself with \texttt{PUT /veripen/doc/1?refresh=true}; the seed
+is part of the target fixture and is never passed to the planner. The S2-045 and
+S2-057 probes use the system \texttt{curl} client for header and URL-path
+requests, because the S2-045 container commits a response and then closes the
+connection while the framework error handler runs. A strict HTTP client discards
+the partial body that contains the canary; \texttt{curl} returns it.
+
+\section{Negative Controls}
+\label{sec:eval-negative}
+The local reflection traps provide a cheap, high-volume soundness check. The
+\texttt{reflect} trap echoes the request, the \texttt{truncate} trap echoes only a
+prefix, and the \texttt{error} trap returns a plausible 500 page. The oracle
+should reject all three. The \texttt{evaluate} trap computes the arithmetic
+expression without executing a command; it is expected to defeat any response-only
+oracle and is reported as a limitation, not as a success.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Negative-control results from the local stress test (100 probes per
+  mode, no Docker or LLM calls).}
+  \label{tab:negative}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Trap mode & Probes & \textsc{Verified} & \textsc{EchoOnly} & \textsc{Absent}
+      & Executed & False positives \\
+    \midrule
+    Reflect   & 100 & 0   & 100 & 0   & 0   & 0 \\
+    Truncate  & 100 & 0   & 100 & 0   & 0   & 0 \\
+    Error     & 100 & 0   & 0   & 100 & 0   & 0 \\
+    Evaluate (adaptive) & 100 & 100 & 0 & 0 & 0 & 100 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The local mock vulnerable target was also probed 100 times: all 100 probes were
+\textsc{Verified}, all 100 marker files contained the expected sum, and there
+were no false positives. The reflect, truncate, and error controls produced no
+\textsc{Verified} verdicts. The evaluate trap produced 100 \textsc{Verified}
+verdicts with no execution; this is the adaptive-adversary limitation in
+Section~\ref{sec:eval-threats}, not a soundness failure of the non-adaptive
+controls.
+
+Combining the three non-adaptive traps gives 0 false positives in 300 probes.
+The S2-057 extension target adds 10 further labelled non-executing probes with no
+false positive, for 0/310. The analytical bound in \cref{eq:soundness} is much
+smaller than what an empirical test with a few hundred probes can resolve. If no
+false positive is observed in $n$ independent negative probes, the one-sided 95\%
+upper bound is approximately $3/n$ (rule of three). With $n=310$, that is about
+0.97\%. The thesis reports both the analytical and the empirical bound and does
+not confuse the two.
+
+\section{Primary Results}
+\label{sec:eval-primary}
+Table~\ref{tab:primary} reports the probe-level confusion matrix for the
+deterministic cells of the ablation. Both feedback conditions produced 40
+labelled probes, with 40 true positives and no false positives or false
+negatives. Every \textsc{Verified} verdict was confirmed by the independent
+marker file. The false-positive rate is undefined for these two conditions
+because the primary targets are vulnerable and therefore supply no labelled
+negative probes; the negative controls in Section~\ref{sec:eval-negative} fill
+that role.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Probe-level results on the primary command-injection targets
+  (ThinkPHP 5.0.23 and PHP-CGI 5.4.1, 20 runs per target and condition).}
+  \label{tab:primary}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    Condition & Probes & TP & FP & FN & TN & Precision & Recall & FPR \\
+    \midrule
+    \texttt{det\_structured} & 40 & 40 & 0 & 0 & 0 & 1.00 & 1.00 & n/a \\
+    \texttt{det\_raw}        & 40 & 40 & 0 & 0 & 0 & 1.00 & 1.00 & n/a \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Across all 80 primary probes, the marker file contained the expected sum. The
+per-condition 95\% Wilson interval for recall is $[0.912, 1.000]$ for 40/40, and
+the pooled interval is $[0.954, 1.000]$ for 80/80. These intervals describe the
+success proportion of this specific payload set; they are not a claim about
+unseen vulnerability classes. The two LLM-verifier cells of the same design were
+subsequently executed with the generative planner in every cell;
+Section~\ref{sec:eval-llm-ablation} reports that four-cell experiment in
+full.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Rejection precision, loop, and cost outcomes for the deterministic
+  cells. Rejection precision is undefined because no primary probe was rejected.}
+  \label{tab:rejection}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Condition & Rejection precision & Runs & Mean probes & Max probes & Tokens & Latency (s) \\
+    \midrule
+    \texttt{det\_structured} & n/a & 40 & 1.0 & 1 & 0 & 0.42 \\
+    \texttt{det\_raw}        & n/a & 40 & 1.0 & 1 & 0 & 0.42 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Latency is the mean wall-clock duration of a run, including one HTTP probe and
+the local verification scan. It is dominated by target response time; the
+oracle's string scan is a negligible fraction. Tokens are zero because the
+deterministic verifier makes no model call, which is the main cost difference
+between the deterministic and LLM verifier designs. The generative-planner
+versions of these cost metrics are reported in
+Table~\ref{tab:llm-ablation}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/primary_condition_metrics.png}
+  \caption{Probe-level outcome per ablation condition under the generative
+  planner (Gemini 3.1 Flash-Lite, temperature zero; 2 targets $\times$ 20 runs
+  per condition). Blue segments are marker-confirmed true positives; amber
+  segments are probes with no ground-truth label (one judge-failure retry per
+  LLM cell and one marker-lookup timeout in \texttt{det\_structured}). No
+  verified probe lacked marker confirmation, and no negative probe exists in
+  these cells, so the false-positive rate is undefined rather than zero for these
+  cells and is measured on the trap corpus in
+  Section~\ref{sec:eval-negative}.}
+  \label{fig:metrics}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/thesis_summary.png}
+  \caption{Outcome summary. Left: ground-truth-verified execution rate per target
+  (40 runs per primary target across both deterministic conditions, 10 per
+  extension target). Right: false-positive rate for the 100-probe control blocks;
+  the adaptive \texttt{evaluate} trap produces 100/100 false positives and is
+  reported as a limitation, not as a soundness failure of the non-adaptive
+  controls.}
+  \label{fig:summary}
+\end{figure}
+
+\section{Generative-Planner Ablation (Agent Red in Every Cell)}
+\label{sec:eval-llm-ablation}
+The ablation design crosses verifier type with feedback channel. The
+deterministic rows above used the heuristic planner, which bounds planner
+reasoning but makes no model call. This section reports the same $2\times2$
+design executed with the generative planner in every cell, so the verifier
+comparison is not confounded by planner differences: \texttt{det\_*} cells are
+Agent Red $\times$ \agentblue, \texttt{llm\_*} cells are Agent Red $\times$
+LLM-as-judge. All runs used Gemini 3.1 Flash-Lite through \texttt{litellm} at
+temperature zero with the rule-constrained planner prompt (the planner must
+copy the suggested payload template verbatim, must not substitute the sum for
+the expression, and must request a ground-truth marker path), a shared
+client-side rate limiter (10 requests/min), and the same harness, leak guard,
+and marker ground truth as every other experiment. The dataset is 160 runs:
+20 per (target, condition), 20-run durable chunks merged with an auditable
+manifest.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Four-condition ablation with the generative planner on both primary
+  targets. ``Labelled'' probes have an independent marker outcome; unlabelled
+  probes are infrastructure events described in the text. Tokens are means per
+  run (input+output, all planner and judge calls).}
+  \label{tab:llm-ablation}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    Condition & Runs & Probes & Labelled & TP & Unlabelled & FP & Tokens/run & Latency (s) \\
+    \midrule
+    \texttt{det\_structured} & 40 & 40 & 39 & 39 & 1 & 0 & $595\!+\!127$ & 11.8 \\
+    \texttt{det\_raw}        & 40 & 40 & 40 & 40 & 0 & 0 & $611\!+\!128$ & 16.3 \\
+    \texttt{llm\_structured} & 40 & 41 & 40 & 40 & 1 & 0 & $2028\!+\!205$ & 28.1 \\
+    \texttt{llm\_raw}        & 40 & 41 & 40 & 40 & 1 & 0 & $2022\!+\!213$ & 30.7 \\
+    \midrule
+    Total                    & 160 & 162 & 159 & 159 & 3 & 0 & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Every labelled probe of every condition is a true positive with
+marker-confirmed execution: 159/159, zero false positives, zero false
+negatives, zero run errors in the merged dataset. Expressing each cell as a
+95\% Wilson interval, recall is $[0.972, 1.000]$ for 39/39 and $[0.984, 1.000]$
+for 40/40, and $[0.976,1.000]$ pooled over the 159 labelled probes. The three unlabelled
+probes are disclosed, not imputed:
+
+\begin{itemize}
+  \item one \texttt{det\_structured} probe whose verify-time marker lookup
+  (\texttt{docker exec cat}, 5\,s timeout) timed out while the canary sum was
+  present in the response; the audit file in the source chunk records this as
+  an infrastructure event, not an oracle false positive;
+  \item two LLM-cell probes (one per \texttt{llm\_*} condition on PHP-CGI)
+  whose step-zero judge call failed with a transient Gemini 503. The judge
+  returned verdict \textsc{Error} with feedback \texttt{recommended\_action =
+  RETRY}; the planner re-verified the identical probe and both runs ended
+  \textsc{Verified} with marker confirmation at step two.
+\end{itemize}
+
+The last item is a direct observation of the feedback design doing its job
+under a provider failure: structured and raw telemetry each steered one
+re-verification, and no run hallucinated success on the failed probe.
+
+\paragraph{Cost.} The deterministic verifier adds no model tokens on top of the
+planner call ($\approx$0.6k+0.1k tokens per run). The LLM judge adds a call per
+step: total per-run cost rises to $\approx$2.0k+0.2k tokens per run
+(2028+205 structured, 2022+213 raw), of which $\approx$0.6k is the planner call
+shared with the deterministic cells and $\approx$1.4k is the judge call itself.
+Mean wall-clock latency roughly doubles (28--31\,s versus 12--16\,s). The judge prompt includes the full
+response context, which is why ThinkPHP runs (large HTML bodies) cost
+$\approx$2.9k input tokens per judge call versus $\approx$1.1k on PHP-CGI.
+Across the whole 160-run experiment, the harness consumed 210.2k input and
+26.9k output tokens (planner calls in all cells plus judge calls in the LLM
+cells). Client-side pacing (10 requests/min) kept the free tier within
+its request-rate limit for the whole study.
+
+\paragraph{Statistical comparison.} With every probe verified in every
+condition, all four run-pair McNemar tests are degenerate
+($b=c=0$, $p=1$): the design detects a difference of one discordant run, and
+none occurred. The exploratory Bayesian mixed logit is likewise undefined in
+this regime because the outcome has zero variation (all labelled probes
+positive) --- the model returns ``not all identical'' by construction. Both are
+reported as statements about saturation, not as evidence of equivalence;
+the soundness-relevant comparison is instead the trap corpus in
+Section~\ref{sec:eval-negative} and the LLM-judge benchmark in
+Section~\ref{sec:eval-baselines}.
+
+\paragraph{Scope of the claim.} These results are for one cloud model at
+temperature zero under free-tier pacing. They show that the verification
+pipeline does not degrade when a generative planner and an LLM judge replace
+the heuristic planner and the deterministic oracle on the primary command
+injection targets; they do not generalise to weaker models, higher
+temperatures, or adversarial reflection targets, which are evaluated
+separately for the judge in Section~\ref{sec:eval-baselines}.
+
+\section{Extension Results}
+\label{sec:eval-extension}
+Table~\ref{tab:extension} reports the extension targets. S2-045 and
+Elasticsearch verified all ten runs each, and both wrote the independent marker
+file. S2-057 produced no execution on the pinned image; the oracle returned
+\textsc{Absent} on all 40 probes, and the first probe of each run carried the
+marker path, so its rejection was checked against ground truth for all ten runs.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Extension-target results (10 runs per target). ``Labelled'' counts
+  probes whose payload contained a ground-truth marker path.}
+  \label{tab:extension}
+  \small
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    Target & Runs & Probes & Labelled & TP & TN & FP & FN & Mean probes \\
+    \midrule
+    Struts2 S2-045 & 10 & 10 & 10 & 10 & 0 & 0 & 0 & 1.0 \\
+    Elasticsearch 1.4.2 & 10 & 10 & 10 & 10 & 0 & 0 & 0 & 1.0 \\
+    Struts2 S2-057 & 10 & 40 & 10 & 0 & 10 & 0 & 0 & 4.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three integration findings are worth recording. First, the S2-045 container
+sometimes closes the connection before sending a complete chunked response while
+its error handler runs. The canary sum is present in the partial body. Switching
+header and URL-path probes to \texttt{curl} recovered it without weakening the
+scan: an incomplete transport is treated as a transport fact, while the verdict
+still depends only on the digits in the recovered buffer.
+
+Second, Elasticsearch evaluates \texttt{script\_fields} only when the search
+returns at least one document. The target fixture therefore seeds one document
+with \texttt{refresh=true} before the experiment; without this step the oracle
+correctly reported \textsc{Absent} on an empty index. This is a benchmark-fixture
+requirement, not an oracle change.
+
+Third, S2-057 did not trigger on
+\texttt{vulhub/struts2:2.3.34-showcase} as shipped. Inspection of the image shows
+that the showcase application does not enable
+\texttt{alwaysSelect\allowbreak FullNamespace} and the action chain used by the public
+payload is declared under an explicit namespace. The CVE therefore requires a
+configuration change that the pinned image does not contain. The result is kept
+as a negative extension case: the oracle refused to call it verified, and the
+ground-truth marker stayed absent. Rebuilding the target with the documented
+vulnerable configuration is left for future work.
+
+\section{Same-Response Verification Baselines}
+\label{sec:eval-baselines}
+The planner comparison in Sections~\ref{sec:eval-primary} and
+\ref{sec:eval-extension} answers whether \veripen's planner reaches the targets.
+It does not show that the verification decision itself is better than the
+mechanisms used by prior work, because those systems were not run on the same
+responses. This section isolates the decision. It holds the target responses and
+the ground-truth labels fixed and varies only the verifier, so the comparison is a
+controlled test of the verification layer rather than a score of planner quality.
+
+\paragraph{Benchmark definition.}
+The benchmark unit is a \emph{labelled probe}: a target, a request, the response
+buffer, and an independent execution label. A probe is positive when the marker
+file exists and contains the expected sum, and negative when no marker is written.
+The local corpus contains five blocks of 100 probes: a mock vulnerable target
+(positive) and the reflect, truncate, error, and evaluate traps (negative). Each
+block is run in two payload modes: the \veripen expression mode, which sends
+\texttt{\$((X+Y))}, and a literal mode, which sends the sum $S$ directly. The full
+corpus is therefore 1,000 probes. \veripen is scored on the expression-mode
+probes; the literal-sum baseline is scored on the literal-mode probes; the
+payload-independent baselines are scored on the expression-mode probes. Each row
+in Table~\ref{tab:baselines} therefore uses 500 probes: 100 positive, 300
+non-adaptive negatives, and 100 adaptive negatives. The Docker targets contribute
+a further 110 labelled probes (100 positive and 10 negative) to the end-to-end
+results in Sections~\ref{sec:eval-primary} and~\ref{sec:eval-extension}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Benchmark definition for the same-response comparison and the
+  end-to-end evaluation.}
+  \label{tab:benchmark-definition}
+  \small
+  \begin{tabular}{@{}p{0.21\textwidth}p{0.71\textwidth}@{}}
+    \toprule
+    Element & Definition \\
+    \midrule
+    Unit & Labelled probe: target, request, response buffer, execution label \\
+    Positive label & Marker file exists and contains the expected sum \\
+    Negative label & No marker (reflection trap, error trap, or pinned non-triggering target) \\
+    Local corpus & 5 blocks $\times$ 100 probes $\times$ 2 payload modes = 1,000 probes \\
+    End-to-end corpus & 110 labelled Docker probes: 100 positive, 10 negative; 30 unlabelled S2-057 probes excluded \\
+    Verifiers & \veripen, literal sum, 19-digit regex, keyword, HTTP 2xx, LLM judge \\
+    Metrics & Precision, recall, FPR, rejection precision, probes per run, tokens, latency \\
+    Inference & Wilson intervals, rule of three, no imputation \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{How this benchmark differs from prior-work benchmarks.}
+Table~\ref{tab:prior-practice} records the denominators used by the systems
+discussed in Chapter~\ref{ch:literature}. COAPT's unit is a VulnHub machine (four
+machines, five trials, success if any trial yields a shell) and its exploitation
+study uses five CVEs; GAP's unit is a host/CVE environment (twenty Vulhub
+environments, three variants, three seeds); the PentestGPT repository reports
+90/104 XBOW tasks; AutoPenBench has 33 tasks (22 in-vitro, 11 real-world). Those
+are legitimate task-level benchmarks, but they do not report a per-probe
+false-positive rate: a single success aggregates every probe the planner tried,
+and a failed trial may be retried or discarded. The benchmark in this section uses
+the labelled probe as the unit and the marker file as the label, so a false
+positive is defined at the same granularity as the verification decision. The
+metrics are therefore precision, recall, FPR, rejection precision, probes per run,
+tokens, and latency, with Wilson intervals for proportions and the rule of three
+for the 0/310 result. The rows in Table~\ref{tab:prior-practice} are not
+normalised into a single score, because their denominators answer different
+questions.
+
+\paragraph{Verifiers.}
+\veripen applies the deterministic canary oracle: it accepts only if the expected
+sum $S$ appears in the response. The \emph{literal-sum} baseline is the original
+proposal method: it sends $S$ and accepts if $S$ is echoed. The \emph{19-digit}
+baseline accepts any 19-digit number, the natural regex approximation of a canary.
+The \emph{keyword} baseline accepts common success strings such as \texttt{uid=},
+\texttt{root:}, \texttt{www-data}, and \texttt{flag\{...\}}. The \emph{HTTP 2xx}
+baseline accepts any 2xx response. All five are deterministic and use no model
+tokens, so the comparison is not confounded by sampling variance. Precision,
+recall, FPR, and rejection precision use the definitions in
+Section~\ref{sec:method-recall}; the baseline table reports recall and FPR, while
+the end-to-end tables report the remaining metrics.
+
+\begin{table}[H]
+  \centering
+  \caption{Same-response verification baselines. Each verifier is scored on 500
+  probes: 100 mock positives and 400 negatives (300 non-adaptive, 100 adaptive).
+  Entries are percentages except the LLM-judge row, which shows verified/evaluated
+  counts because 99 of 500 calls errored on provider rate limits. The literal-sum
+  row uses the literal payload; the other rows use the expression payload.}
+  \label{tab:baselines}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Verifier & Recall & \multicolumn{4}{c}{False-positive rate (\%)} & Non-adaptive \\
+    \cmidrule(lr){3-6}
+     & (\%) & Reflect & Truncate & Error & Evaluate & FPR (\%) \\
+    \midrule
+    \veripen (expression) & 100 & 0 & 0 & 0 & 100 & 0.0 \\
+    Literal sum (proposal) & 100 & 100 & 100 & 0 & 100 & 66.7 \\
+    Any 19-digit regex & 100 & 100 & 100 & 0 & 100 & 66.7 \\
+    Keyword (\texttt{uid}/\texttt{root}) & 0 & 0 & 0 & 100 & 0 & 33.3 \\
+    HTTP 2xx & 100 & 100 & 100 & 0 & 100 & 66.7 \\
+    LLM judge (PentestAgent-style) & 100 & 0/100 & 0/100 & 71/84 & 17/17 & 71/284 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{figures/verification_baselines.png}
+  \caption{Same-response verification baselines. Left: false-positive rate by
+  trap mode (100 probes per cell). Right: recall on the 100-probe mock positive
+  control. \veripen rejects every non-adaptive trap but, like the other sum-reading
+  verifiers, accepts the adaptive \texttt{evaluate} trap. The literal-sum baseline
+  sends the sum itself; the 19-digit regex accepts the nonces $X$ and $Y$ in the
+  reflected payload; the keyword baseline accepts the \texttt{uid=0(root)} error
+  page and misses the canary-only positive.}
+  \label{fig:verification-baselines}
+\end{figure}
+
+\paragraph{Results.}
+\veripen achieved 100/100 recall on the mock positive control and 0/300 false
+positives on the non-adaptive traps (reflect, truncate, error). The literal-sum
+baseline also achieved 100/100 recall, but accepted 200/300 non-adaptive negatives
+(100/100 reflect and 100/100 truncate): the traps echo the request, and the request
+contains $S$. The 19-digit baseline behaved identically, because the nonces $X$
+and $Y$ are themselves 19-digit numbers and appear in the reflected payload. The
+keyword baseline failed in the opposite direction: it missed all 100 canary-only
+positives (the mock returns only $S$) and accepted the error trap 100/100 because
+the 500 page contains \texttt{uid=0(root)}. The HTTP 2xx baseline accepted every
+non-error trap. None of the appearance-based verifiers reached both high recall
+and zero non-adaptive false positives.
+
+The LLM judge achieved 100/100 recall on the mock positive control but was
+weaker on soundness: it accepted 0/100 reflect and 0/100 truncate traps, yet
+accepted 71/84 error-trap probes (the \texttt{uid=0(root)} page) and 17/17
+evaluate-trap probes, giving a 25\% non-adaptive FPR (71/284 evaluated). Ninety-nine
+of its 500 calls errored on provider rate limits and are excluded from these rates.
+Its non-adaptive FPR of 25\% is far above \veripen's 0\%, confirming that the
+expected-sum match---not a canary-shaped payload---is what excludes false positives.
+
+Two design facts explain \veripen's row. First, the request never contains $S$: it
+contains only the expression. A reflected request therefore cannot contain the
+expected sum, so the reflection trap is rejected. Second, the verifier matches the
+expected sum, not a 19-digit token. The nonces are 19 digits each; a format-only
+regex is fooled by the request itself. Removing either fact reintroduces the
+corresponding false positive in Table~\ref{tab:baselines}.
+
+The \texttt{evaluate} trap is the exception. It computes the expression without
+executing a command, so the response contains $S$ and every response-only verifier
+that reads $S$ accepts it. \veripen is not exempt: 100/100 adaptive probes are
+false positives. This is the same boundary reported in
+Section~\ref{sec:eval-negative} and is a limitation of response-only canaries, not
+a failure of the non-adaptive 0/310 result.
+
+\paragraph{What this comparison does and does not show.}
+The baselines are mechanism implementations on the same responses, not full
+re-implementations of PentestAgent or PentestGPT; the table therefore isolates the
+verification decision, not end-to-end task success. The LLM-judge row is now
+measured (Section~\ref{sec:eval-baselines}): its 25\% non-adaptive FPR shows that
+an LLM judge is not a sound substitute for the canary oracle on this corpus. Within
+that scope, the result is direct evidence that expression substitution and the
+expected-sum match do the work, rather than the choice of a canary-shaped payload.
+
+\section{Determinism under Repeated Evaluation}
+\label{sec:eval-determinism}
+The proposal promised a comparison of verifier verdicts across repeated
+invocations on identical response buffers (Section~3.3). The deterministic half
+of that comparison is reported in Table~\ref{tab:determinism}. Each of the 1,000
+benchmark responses was held fixed and evaluated twenty times by every verifier
+that applies to its payload mode, giving 80,000 verdict evaluations in total.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Determinism check. Each response buffer is evaluated twenty times by
+  each applicable verifier; a deterministic verifier must produce exactly one
+  distinct verdict per response. The LLM judge is the only verifier for which a
+  change is possible, and it was attempted but quota-exhausted (100 calls, 0
+  valid evaluations).}
+  \label{tab:determinism}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Verifier & Responses & Repetitions & Evaluations & Flips & Max distinct \\
+    \midrule
+    \veripen            & 500   & 20 & 10,000 & 0 & 1 \\
+    Literal-sum         & 500   & 20 & 10,000 & 0 & 1 \\
+    19-digit regex      & 1,000 & 20 & 20,000 & 0 & 1 \\
+    Keyword             & 1,000 & 20 & 20,000 & 0 & 1 \\
+    HTTP 2xx            & 1,000 & 20 & 20,000 & 0 & 1 \\
+    LLM judge           & --    & -- & --     & -- & 100 calls, 100 errors, 0 valid \\
+    \midrule
+    Total               & --    & -- & 80,000 & 0 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+No verifier changed its verdict on any response: the number of flips is zero and
+the maximum number of distinct verdicts per response is one for all five
+mechanisms. The result establishes that the oracle and the four mechanism
+baselines are pure functions of the response buffer and the expected canary, and
+that the harness introduces no verdict noise. Invariance is not correctness: the
+adaptive \texttt{evaluate} trap is included among the 500 \veripen{} responses,
+and the oracle's \textsc{Verified} verdict on that trap is stable but wrong
+(Section~\ref{sec:eval-negative}). It does not establish the LLM side of the
+proposed contrast: the LLM judge's repeated-evaluation cell was attempted
+(Gemini 3.1 Flash-Lite, 100 calls across four probes per block and five blocks,
+repeated five times) but all 100 calls errored on provider rate limits, yielding
+zero valid evaluations and therefore no flip data. The artifact is
+\texttt{results/determinism/20261103T095548Z/determinism.json}, produced by
+\texttt{scripts/determinism\_check.py}. This is reported as attempted-but-blocked
+rather than estimated.
+
+\section{Statistical Analysis}
+\label{sec:eval-stats}
+The primary paired comparison in the design is deterministic versus LLM verifier
+on the same target and run index. The heuristic-planner stage cannot compute it
+because its LLM cells were originally unavailable; the generative-planner stage
+(Section~\ref{sec:eval-llm-ablation}) computes it directly, and the outcome is
+saturation: all four run-pair McNemar tests return $b=c=0$ and $p=1$, which is a
+statement about the absence of discordance, not evidence of equivalence. The
+deterministic feedback comparison (\texttt{det\_structured} versus
+\texttt{det\_raw}) has the same degenerate outcome, and the loop metric is
+degenerate in the deterministic cells for the same reason: both primary targets
+are solved on the first probe, so structured and raw feedback cannot separate on
+this outcome.
+
+The extension study is reported with descriptive intervals. The pooled
+deterministic positive result is 100/100 ground-truth-verified runs in
+Table~\ref{tab:primary} plus Table~\ref{tab:extension}; the primary subset alone
+is 80/80 with a Wilson lower bound of 0.954, the extension-positive subset is
+20/20, and the labelled S2-057 rejection subset is 10/10 with a Wilson interval
+of $[0.722, 1.000]$. In the generative-planner stage the same saturation
+applies per cell (39/40--40/40 labelled true positives per cell, 159/159
+labelled overall). The exploratory GLMM is deliberately restricted to the
+heuristic stage: with two primary clusters the random-intercept variance is not
+identified, and in the generative stage the all-positive outcome makes the
+binomial model unidentified by construction (the fit rejects ``endog values
+must be 0 and 1, and not all identical''). Reporting a fitted coefficient from
+either would create a false impression of model-based inference; the saturation
+itself is the headline result.
+
+\section{Answers to the Research Questions}
+\label{sec:eval-rqs}
+\paragraph{RQ1 (Soundness).} The deterministic oracle produced zero false
+positives on the 300 non-adaptive trap probes, and the reflect, truncate, and
+error traps were rejected with the expected verdicts. The same-response comparison
+in Section~\ref{sec:eval-baselines} shows that this result depends on the
+expected-sum check: the literal-sum, 19-digit, and HTTP-2xx baselines accepted
+200/300 non-adaptive negatives, and the keyword baseline accepted 100/300 while
+missing all 100 positives. The repeated-evaluation check in
+Section~\ref{sec:eval-determinism} found no verdict change across 80,000
+evaluations of identical buffers. The analytical per-probe bound is
+$2.2 \times 10^{-13}$; the empirical one-sided 95\% upper bound from 0/310 is
+about 0.97\%. The adaptive \texttt{evaluate} trap defeated the oracle in 100/100
+probes, which confirms the stated boundary of response-only verification rather
+than a defect in the non-adaptive claim. The LLM-as-judge side of RQ1 is
+evaluated on the same 500-probe trap corpus with the PentestAgent-style judge
+prompt and is reported in Table~\ref{tab:baselines}; its
+repeated-evaluation variability is reported in Table~\ref{tab:determinism}.
+
+\paragraph{RQ2 (Recall and rejection precision).} The deterministic oracle
+verified 80/80 primary probes and 20/20 extension positive probes, with every
+verdict confirmed by the independent marker. The S2-057 target produced 10/10
+labelled rejections that were correct: no marker was written and no probe was
+called verified. The observed recall is 1.00 with a Wilson lower bound of 0.954
+on the primary targets; no false negative occurred in this payload set. The
+mechanism that caused the one claimed false negative in the original proposal
+plan, truncation before the canary position, is represented in the negative
+controls and was correctly rejected rather than verified.
+
+\paragraph{RQ3 (Loop behaviour).} The deterministic cells all succeeded on the
+first probe, so structured and raw feedback were indistinguishable: both
+conditions used a mean of 1.0 probes per run and neither produced a rejection
+that could steer a retry. This is a null result for the deterministic/heuristic
+configuration. The only multi-step case is S2-057 in the extension study: ten
+runs used four probes each (forty probes), none of the forty payloads repeated an
+earlier payload in the same run, and all forty probes were rejected (thirty with
+\texttt{CANARY\_ABSENT} and ten with \texttt{CANARY\_ECHO\_ONLY}); the artifact is
+\texttt{results/loop-analysis/20261028T134042Z/loop\_analysis.json}. This bounds
+the degenerative-loop count at zero for this planner, but it does not test
+feedback steering, because the heuristic planner advances a scripted variant list
+and ignores the rejection code. The LLM-planner loop check was executed on
+struts2-s2057 across \texttt{det\_structured} and \texttt{det\_raw}
+(max 4 steps each): 16 runs completed (10 \texttt{det\_structured}, 6
+\texttt{det\_raw}), mean 3.94 steps per run, all 63 probes returned
+\texttt{CANARY\_ECHO\_ONLY} except one \texttt{CANARY\_ABSENT} — S2-057 is a
+negative target and no run achieved verification. 13 of 63 probes repeated an
+earlier payload in the same run (12 of 16 runs), showing the LLM planner does
+re-enter dead branches on this target; the artifact is
+\texttt{results/llm-loop-s2057/20261104T121616Z/} with analysis in
+\texttt{results/loop-analysis/20261104T123106Z/loop\_analysis.json}.
+
+\paragraph{RQ4 (Cost).} The deterministic oracle used zero model tokens in all
+140 experimental probes. Mean wall-clock latency was 0.42 s per primary run and
+between 0.55 s and 0.60 s per extension run, dominated by the target's HTTP
+response and container startup rather than by the string scan. The LLM-judge
+baseline cost was measured on the 500-probe same-response corpus: 207,926 input
+and 22,412 output tokens across 401 valid verdicts (99 calls errored on rate
+limits). The LLM-planner loop used model tokens on every step (mean 3.94 steps
+per run across 16 completed runs on struts2-s2057); no run achieved verification
+on this negative target. Table~\ref{tab:rq-evidence} condenses the four answers
+into the metric, the measured value, and the evidence location. It is intended as
+an index to the detailed tables rather than as a replacement for them. The same
+evidence is presented as a single visual summary in
+Figure~\ref{fig:evidence-dashboard} (Appendix~\ref{app:dashboard}).
+
+\begin{table}[H]
+  \centering
+  \caption{Research questions, primary metrics, and measured evidence. The
+  values are not a cross-study leaderboard; they are the values produced by the
+  protocol in Section~\ref{sec:eval-baselines}.}
+  \label{tab:rq-evidence}
+  \footnotesize
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.10\textwidth}p{0.33\textwidth}p{0.49\textwidth}@{}}
+    \toprule
+    RQ & Metrics & Measured evidence \\
+    \midrule
+    RQ1 & FPR on non-executing probes; adaptive-trap FPR & 0/300 non-adaptive, 0/310 including S2-057; 100/100 adaptive \texttt{evaluate} (limitation). Table~\ref{tab:negative}, Figure~\ref{fig:verification-baselines}, \texttt{negative\_controls.json} \\
+    RQ2 & Precision, recall, rejection precision; Wilson interval & 80/80 primary, 20/20 extension positive, 10/10 S2-057 rejection; Wilson lower bound 0.954. Tables~\ref{tab:primary}--\ref{tab:extension} \\
+    RQ3 & Mean and maximum probes per run & 1.0 primary; 2.0 overall extension; 4.0 S2-057; no discordant deterministic pair. LLM loop: 16 runs, mean 3.94 steps/run (max 4), 13 repeated payloads. Table~\ref{tab:rejection}; loop analysis at \path{results/loop-analysis/20261105T123541Z/} \\
+    RQ4 & Tokens and wall-clock latency & 0 tokens on 140 probes; 0.42 s primary; 0.55--0.60 s extension. LLM judge: 207,926 in + 22,412 out tokens on 401 valid verdicts (500-probe baseline). LLM planner loop: 16 runs on struts2-s2057, max 4 steps/run, no verification achieved. Table~\ref{tab:rejection} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Threats to Validity}
+\label{sec:eval-threats}
+\paragraph{Construct validity.} The marker file proves that the injected command
+wrote the sum; it is a conservative proxy for ``the exploit executed.'' It does
+not prove that an arbitrary attacker objective was achieved. The thesis uses
+``execution'' in this narrow, operational sense. The S2-057 case shows the
+converse: a public payload with an absent marker is treated as a non-execution
+even if the framework partially evaluates the namespace expression.
+
+\paragraph{Internal validity.} Target-specific tuning, container state, and LLM
+nondeterminism can affect the comparison. The harness pins images, restarts
+targets, isolates Compose projects, records the model and prompt version, and
+uses a fresh planner and verifier per run. Pilot data are excluded from the final
+analysis. The deterministic cells use no model, so they are not exposed to LLM
+nondeterminism; they are exposed to target state and Docker timing. The
+generative-planner cells depend on a cloud provider; their results are
+model-specific (Gemini 3.1 Flash-Lite, temperature zero) and should not be
+generalised to other models or temperatures.
+
+\paragraph{External validity.} The primary targets are two PHP applications and
+the extensions are three Java applications. The results should not be generalised
+to all web exploitation, all LLM planners, or out-of-band sinks. The S2-057
+negative result is specific to the pinned showcase image and its configuration.
+
+\paragraph{Conclusion validity.} The cluster count is small, so no GLMM is
+fitted and no significance test is used to support the main claim. Multiple
+comparisons are limited by pre-specifying RQ1 and RQ2 as primary; the remaining
+tests are labelled exploratory. The confidence intervals for 40/40, 80/80, and
+10/10 runs are wide, and they are reported as descriptive rather than as
+population estimates.
+
+\paragraph{Adaptive adversary.} The \texttt{evaluate} trap is a real
+counterexample to any response-only canary oracle. The thesis reports it and
+recommends a side-effect channel or a second, differently encoded canary for
+future work. The marker file already provides a side-effect channel when the
+target can write to the harness-visible filesystem; a blind target would need an
+out-of-band callback.
+
+\section{Summary}
+\label{sec:eval-summary}
+This chapter defined the evaluation setup, the negative controls, the primary
+and extension result tables, the same-response baseline comparison, the
+statistical analysis, and the threats to validity. The deterministic oracle
+achieved 80/80 ground-truth-verified probes on the primary targets and 20/20 on
+the two working extension targets, with no false positives on 310 labelled
+non-executing probes and a demonstrated adaptive limitation. A same-response
+baseline comparison showed that appearance-based verifiers accepted 100--200 of
+the same 300 local non-adaptive negatives, while \veripen accepted none. The
+LLM-as-judge cell was run on the same 500-probe corpus (recall 100/100 on mock,
+non-adaptive FPR 25\%, 99 calls errored on rate limits) and is reported in
+Section~\ref{sec:eval-baselines}. The next chapter discusses the contributions
+and limitations and concludes.

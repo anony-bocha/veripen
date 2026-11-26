@@ -1,0 +1,577 @@
+VeriPen: Deterministic Exploit Verification for
+LLM-Based Autonomous Penetration Testing Agents
+Yonatan Semate
+A thesis proposal submitted to the Department of
+Computer Science and Engineering,
+Office of Graduate Studies,
+Ethiopian Defence University, College of Engineering
+October, 2026
+Bishoftu, Ethiopia
+
+VeriPen: Deterministic Exploit Verification for
+LLM-Based Autonomous Penetration Testing Agents
+Name of Candidate: Yonatan Semate
+Name of Supervisor: Gebremichael Girmay (Ph.D.)
+A thesis proposal submitted to the Department of
+Computer Science and Engineering,
+Office of Graduate Studies,
+Ethiopian Defence University, College of Engineering
+October, 2026
+Bishoftu, Ethiopia
+
+APPROVAL SHEET
+The undersigned certify that they have read and hereby recommend for acceptance
+by the Ethiopian Defence University a thesis proposal entitled“VeriPen:
+Deterministic Exploit Verification for LLM-Based Autonomous
+Penetration Testing Agents”submitted in partial fulfilment of the requirements
+for the degree of Master of Technology in Cyber Security.
+
+Name Signature Date
+Student: Yonatan Semate
+Advisor: Gebremichael Gir-
+may (Ph.D.)
+Reviewer 1: [Name]
+Reviewer 2: [Name]
+Academic Dean: [Name]
+College Commandant: [Name]
+Chair of PGC: [Name]
+OPGS: [Name]
+Final approval and acceptance of this proposal is contingent upon the candidate’s
+submission of the final version.
+2
+
+Contents
+List of Abbreviations v
+Abstract vi
+1 Introduction 1
+1.1 Background of the Study . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.2 Statement of the Problem . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.3 General and Specific Objectives . . . . . . . . . . . . . . . . . . . . . . 2
+1.3.1 General Objective . . . . . . . . . . . . . . . . . . . . . . . . . . 2
+1.3.2 Specific Objectives . . . . . . . . . . . . . . . . . . . . . . . . . 2
+1.4 Significance of the Study . . . . . . . . . . . . . . . . . . . . . . . . . . 2
+1.5 Expected Outcome of the Study . . . . . . . . . . . . . . . . . . . . . . 3
+1.6 Delimitation of Scope . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+2 Literature Review 4
+2.1 Introduction to the Review . . . . . . . . . . . . . . . . . . . . . . . . . 4
+2.2 LLM-Based Autonomous Penetration Testing . . . . . . . . . . . . . . 4
+2.3 The Verification Bottleneck . . . . . . . . . . . . . . . . . . . . . . . . 5
+2.4 Deterministic Verification in Adjacent Domains . . . . . . . . . . . . . 5
+2.5 Research Gap . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+3 Materials and Methods 8
+3.1 Research Design . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+3.2 Theoretical Model: Attacker–Verifier Separation . . . . . . . . . . . . . 8
+3.2.1 Operational Definitions . . . . . . . . . . . . . . . . . . . . . . . 9
+3.3 System Architecture . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9
+3.4 Sampling . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+3.5 Data Collection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+3.6 Data Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+3.7 Ethical Considerations . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+i
+
+4 Work and Budget Plan 12
+4.1 Work Plan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+4.2 Budget Plan . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+A Sample ExploitClaim 16
+B Sample Failure Diagnostic 17
+ii
+
+List of Tables
+3.1 Planned evaluation metrics. . . . . . . . . . . . . . . . . . . . . . . . . 11
+4.1 Estimated budget. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+iii
+
+List of Figures
+3.1 VeriPen system architecture. . . . . . . . . . . . . . . . . . . . . . . . . 10
+iv
+
+List of Abbreviations
+LLM Large Language Model
+RCE Remote Code Execution
+FP False Positive
+FN False Negative
+FPR False Positive Rate
+CSPRNG Cryptographically Secure Pseudorandom Number Generator
+VeriPen The proposed verification framework
+Agent Red The generative planner component
+Agent Blue The deterministic verification oracle
+CANARY_ABSENT Rejection subtype: no canary in response
+CANARY_ECHO_ONLY Rejection subtype: payload reflected, not executed
+BACKTRACK_BRANCH Directive: prune current branch, move on
+MUTATE_ENCODING Directive: retry with different encoding
+GLMM Generalized Linear Mixed Model
+SAST Static Application Security Testing
+CoT Chain-of-Thought
+ReAct Reason + Act prompting pattern
+CTF Capture the Flag
+OOB Out-of-Band
+v
+
+Abstract
+Large Language Model (LLM)-based autonomous penetration testing agents increasingly
+coordinate reconnaissance, vulnerability assessment, and exploit candidate formulation
+across multi-agent pipelines. Contemporary frameworks such as AutoPT, HPTSA, and
+PentestGPT, however, share a common architectural weakness: they do not formalize
+the verification step. As a result, they remain vulnerable to exploitation hallucina-
+tion, in which a plausible-looking response is misclassified as confirmation of successful
+execution.
+This thesis proposes VeriPen, a deterministic verification framework founded on
+the principle of Attacker–Verifier Separation. VeriPen decouples offensive planning
+from exploit confirmation by pairing a generative planner (Agent Red) with an inde-
+pendent, non-generative oracle (Agent Blue). Rather than relying on natural language
+evaluation, Agent Blue validates execution claims through dynamic arithmetic invari-
+ants (S=X+Y) evaluated directly within the execution context of the target host.
+The framework will be evaluated across a set of containerized vulnerable applications
+spanning two language families (PHP and Java) using a nested four-condition ablation
+protocol. The expected contribution is a formally bounded false-positive guarantee on
+synchronous in-band execution vectors, together with a reproducible evaluation protocol
+that isolates verifier quality from planner quality.
+Keywords:autonomous penetration testing, LLM agents, exploitation hallucination,
+deterministic verification, attacker–verifier separation, canary invariants, agentic cy-
+bersecurity, soundness.
+vi
+
+Chapter 1
+Introduction
+1.1 Background of the Study
+Modern software systems and cloud infrastructures evolve faster than conventional
+manual security auditing and procedural vulnerability scanning can scale. To address
+this velocity, autonomous penetration testing systems leveraging Large Language Mod-
+els (LLMs) have emerged. By integrating natural language reasoning with tool-use
+interfaces—such as the Model Context Protocol, command-line interfaces, and browser
+runtimes—these systems attempt to automate the end-to-end audit lifecycle: from host
+discovery and enumeration to exploitation hypothesis formation and payload delivery.
+Despite promising results in controlled Capture-the-Flag (CTF) environments, au-
+tonomous agents still exhibit severe reliability bottlenecks against real-world applica-
+tions. A foundational survey on agentic cybersecurity by Addis et al. [1] explicitly
+identifies this bottleneck asexploitation hallucination. In agentic systems, hallu-
+cination most commonly manifests as plausible but incorrect findings: an LLM agent
+may misinterpret an HTML form, misclassify a standard error page as evidence of a
+vulnerability, or confidently describe an exploit that does not exist.
+1.2 Statement of the Problem
+Current verification mechanisms used by autonomous penetration testing agents do not
+provide a deterministic, tool-grounded proof of execution. They rely on probabilistic
+LLM self-assessment, fragile regular expression heuristics, HTTP status code interpre-
+tation, or raw response inspection by the planner. These methods are vulnerable to
+reflection traps, framework error pages, and synthetic diagnostic output: a target that
+echoes the payload verbatim will falsely trigger a success condition.
+Compoundingthischallenge, currentmulti-agentsystemslackdeterministicground-
+truthfeedback. Returningraw, unparsederrortracesbackintoanLLMcontextwindow
+1
+
+causes context saturation and drives agents intodegenerative reattempt loops: re-
+peating semantically identical failed payloads or stalling on dead-end search branches.
+The theoretical framework undergirding this study isdeterministic invariant ver-
+ification, a principle borrowed from formal methods and dynamic program analysis.
+Instead of asking whether a response semantically “looks like” execution, the verifier
+asks whether a freshly generated arithmetic invariant appears in the response buffer.
+Because the invariant is unpredictable to the target and is evaluated only after execu-
+tion, reflection and echo behaviour can be distinguished from genuine computation.
+1.3 General and Specific Objectives
+1.3.1 General Objective
+The overall objective is to design, formalize, implement, and empirically evaluate
+VeriPen, a deterministic exploit verification framework for LLM-based autonomous
+penetration testing agents.
+1.3.2 Specific Objectives
+1. To formalize Attacker–Verifier Separation as a state transition model with deter-
+ministic invariant verification.
+2. To implement Agent Blue, a non-generative oracle that verifies execution claims
+using arithmetic canaries.
+3. Tointegratetheoraclewithagenerativeplanner(AgentRed)andstructuredteleme-
+try feedback.
+4. Toevaluatesoundness, recall, loopelimination, andtokenefficiencythroughanested
+ablation across a set of containerized targets.
+5. To release a reproducible benchmark dataset and an open-source implementation.
+1.4 Significance of the Study
+This research makes four contributions. First, it formalizes a new architectural pat-
+tern (Attacker–Verifier Separation) for agentic security systems, with a provable false-
+positive bound. Second, it provides an open-source implementation that other re-
+searchers can reuse and extend. Third, it produces a reproducible benchmark dataset of
+execution traces on standardized vulnerable applications, enabling head-to-head com-
+parison of verification mechanisms. Fourth, it establishes an evaluation protocol that
+2
+
+isolates verifier quality from planner quality, addressing a methodological gap in the
+current literature.
+Practitioners building agentic security tooling can adopt the deterministic oracle
+pattern to reduce false-positive exploit reports. Researchers studying LLM reliability
+can use the reflection trap and the ablation design as templates for evaluating agentic
+safety properties.
+1.5 Expected Outcome of the Study
+The expected outcome is a working framework with a formally bounded false-positive
+guarantee, an empirical demonstration that a deterministic oracle distinguishes gen-
+uine execution from reflection traps that fool LLM-based verifiers, and a reproducible
+dataset of ablation runs on standardized containerized targets.
+1.6 Delimitation of Scope
+Thescopeisdeliberatelyboundedtosynchronous, in-bandexecutionsinks(C in-band):
+web applications where a vulnerable parameter’s command output is piped directly
+into the HTTP response. This includes OS command injection, PHP-CGI argument
+injection, OGNL injection, and Groovy script injection.
+VeriPen’s soundness guarantee is achieved by scoping to these synchronous in-band
+sinks. This choice trades coverage breadth for provable soundness. Explicitly out
+of scope: out-of-band channels such as blind callback-based vulnerabilities, client-side
+DOM execution (XSS), non-computational flaws (IDOR, BOLA), asynchronous queue-
+based sinks, and any target not satisfying assumptions B1–B3 of Proposition 2. These
+are acknowledged as future work.
+3
+
+Chapter 2
+Literature Review
+2.1 Introduction to the Review
+This chapter surveys the literature relevant to the thesis along three thematic axes:
+(i) the emergence of LLM-based autonomous penetration testing frameworks; (ii) the
+verification bottleneck that these frameworks face; and (iii) the design space of deter-
+ministic verification in adjacent domains. The review ends by identifying the specific
+gap that motivates VeriPen.
+2.2 LLM-Based Autonomous Penetration Testing
+The last three years have seen a rapid transition from manual penetration testing
+to LLM-driven autonomous testing. Early systems decomposed penetration testing
+into discrete stages (reconnaissance, enumeration, exploitation, reporting) and assigned
+each stage to a specialized agent. PentestGPT [3], published at USENIX Security, in-
+troduced a reasoning-tree abstraction in which an LLM summarizer guides the human
+operator through the penetration testing task tree. Building on this pattern, several
+subsequentframeworkshaveexploredfinite-state-machinedesigns[2], multi-agentcoor-
+dination with task-specific specialists [4], and task-coordination graphs [7, 8]. In paral-
+lel, containerized CTF-oriented agents [14] and end-to-end pipeline frameworks [15, 16]
+have extended the automation surface further.
+Common to all these systems is a shared architectural bias: they optimizeoffensive
+planning and payload generation, but they treat verification as a secondary component.
+When an agent claims success, the claim is evaluated either by a regex pattern over the
+response body, by an LLM summarizer reading the response, or by a heuristic check
+on whether a tool reported a nonzero exit code. None of these mechanisms grounds
+the claim in a mathematically verifiable fact about the target’s execution state.
+4
+
+2.3 The Verification Bottleneck
+The verification bottleneck in agentic security systems manifests as three overlapping
+failure modes.
+Regex and keyword heuristics.Many tools scan the response for a fixed list of
+success patterns such asuid=,root:, orsyntax error. This works when the target
+returns clean command output, but the pattern matches any occurrence of the string,
+including framework error pages, reflected inputs, and diagnostic leakage. A target
+that echoes the payload verbatim will trigger a regex false positive.
+LLM-as-a-Judge.A more recent approach asks a second LLM to read the response
+and decide whether exploitation succeeded. This is attractive because it can handle
+unstructured output, but it introduces a different failure mode: LLMs are probabilistic
+and pattern-match on linguistic plausibility rather than on execution evidence. A
+confident-sounding error page can fool the judge into declaring success.
+Tool-output inspection.Frameworks such as PentestAgent [9] and VulnBot [8]
+verify success by checking whether a specific tool reported a nonzero exit code or a
+success marker. This works for tool-mediated exploits (nmap, sqlmap, hydra) but
+collapses when the exploit vector is a custom payload that the tool itself does not
+understand.
+The three failure modes share a common root: they all judgeappearancerather
+thanexecution. None of them grounds the claim in a fact that only the target’s CPU
+could have produced.
+2.4 Deterministic Verification in Adjacent Domains
+The idea of proving execution through an invariant is not new. It has a long history
+in formal methods and program analysis, though its application to LLM-driven web
+exploitation has not been previously formalized.
+Symbolic execution.Symbolic execution engines such as KLEE and angr explore
+program paths by treating inputs as symbolic variables and solving path constraints.
+A path is confirmed reachable when the constraint solver returns a satisfying assign-
+ment. This is a form of deterministic invariant verification: the invariant is the path
+constraint, and the proof is the solver’s output.
+5
+
+SATandSMT-basedverification.SATsolversandSMTsolversareusedthrough-
+out software verification to prove that a program satisfies a property or to find a
+counterexample. The soundness of a solver’s proof is mathematically established, not
+heuristic.
+Dynamic invariant checking.Runtime verification systems such as Daikon infer
+invariants from program executions and check whether subsequent executions respect
+them. The invariant is derived from observation rather than from formal specification,
+but the check itself is deterministic.
+Fuzzing and crash oracles.Coverage-guided fuzzers such as AFL and libFuzzer
+rely on crash oracles (sanitizers, signal handlers) to detect failures. These are deter-
+ministic in the sense that a crash is a ground-truth event, not a heuristic judgment.
+The common pattern across these domains is that the verifier’s decision is grounded
+in a fact about the target’s state, not in a linguistic property of its output. VeriPen
+adapts this principle to LLM-driven web exploitation by choosing an invariant (an
+arithmetic sum) whose presence in the response can only be explained by execution on
+the target.
+LLM-generatedfindingsandverificationlayers.RecentworkonLLM-augmented
+static analysis has begun to formalize a similar separation between generation and veri-
+fication. LSAST [10], published in the SEC proceedings, pairs a static analyzer with an
+LLM post-processor to filter hallucinated findings. Chain-of-Verification [12], published
+in ACL Findings, interleaves reasoning with tool calls to reduce hallucination in open-
+domain settings. Related work in this direction includes IRIS [11] and AgentDojo [13],
+which explore LLM-guided analysis and agent-safety evaluation respectively. These
+approaches share the intuition that generation and verification should be decoupled;
+VeriPen pushes the idea further by replacing the verifier entirely with a deterministic
+non-LLM oracle.
+2.5 Research Gap
+The literature review reveals three convergent gaps.
+First, existing frameworks optimize planning and payload generation but treat ver-
+ification as a secondary component. The verification step is generally handled within
+the planner rather than as a first-class architectural element with its own reliability
+properties.
+Second, theverificationmechanismsadoptedbypriorwork(regex, LLM-as-a-Judge,
+tool inspection) share a common failure mode: they judge the appearance of the re-
+6
+
+sponse rather than the fact of execution. They are vulnerable to reflection traps and
+synthetic diagnostic output by construction.
+Third, prior work in this space reports either empirical rates or task-completion
+statistics rather than a mathematically bounded, per-probe false-positive guarantee.
+The establishment of such a bound for agentic exploit verification remains an open
+problem in the surveyed literature.
+This thesis addresses all three gaps by formalizing Attacker–Verifier Separation, im-
+plementing a deterministic oracle with a provable false-positive bound, and evaluating
+verifier quality in isolation from planner quality.
+7
+
+Chapter 3
+Materials and Methods
+3.1 Research Design
+The study uses a comparative experimental design. A four-condition nested ablation
+isolates the effect of the verification mechanism (verifier type) from the effect of the
+feedback channel (raw versus structured). Targets are drawn from a standardized set
+of containerized vulnerable applications.
+3.2 Theoretical Model: Attacker–Verifier Separation
+The verification process is modeled as a 4-tupleM=⟨S,A,T,O⟩:
+•State SpaceS:A states∈ Sis a tuple⟨G,F,H, b⟩, whereG= (V, E)is the
+hypothesis search tree,F ⊆Vis the active frontier,His the interaction history, and
+b∈Nis the remaining step budget.
+•Action SpaceA:An actiona∈ Ais an ExploitClaim, specifying a target tuple
+⟨u, p, τ⟩.
+•DeterministicOracleO:Anon-generativemappingO:R×K → {VERIFIED,ECHO_ONLY,ABSENT}.
+•Transition RelationT:S × A ×Image(O)→∆(S), a stochastic kernel that
+updates the active frontierF.
+NoncesXandYare sampled independently with replacement fromU([2 N−1 ,2 N −
+1]). The sumS=X+Yhas decimal digit lengthD S uniformly across its support.
+The specific value ofNis selected to yield a false-positive bound below a negligible
+threshold.
+8
+
+Proposition 1(Soundness of Positive Verification).Under assumptions A1–A3’, the
+per-probe false-positive bound is
+Pr(O=VERIFIED| ¬Executed)≤ L−D S + 1
+2N −1 < L
+2N −1 ≡ϵ.
+For a nonce bit-lengthNchosen as above and a conservative bound on the response
+buffer lengthL,ϵfalls below a negligible threshold.
+Proposition 2(Conditional Recall and Rejection Precision).WithinC in-band, recall
+satisfies Recall≥1−δ trunc, and rejection precision satisfies
+Pr(¬Executed|Reject)≥ (1−ϵ)(1−p)
+(1−ϵ)(1−p) +p·δ trunc
+.
+Proposition 3(Loop Elimination).Under steering complianceρ, the expected number
+of degenerative loop re-examinations satisfiesE[|Ldeg|] = (1−ρ)·T absent.
+3.2.1 Operational Definitions
+•Exploitation hallucination:A verifier’s false assertion that an exploit succeeded
+when the target did not execute the injected code.
+•Canary invariant:A dynamically generated arithmetic expression (S=X+Y)
+whose presence in the target’s response proves execution on the target CPU.
+•In-band execution:A sink where the injected command’s output is returned syn-
+chronously in the HTTP response buffer.
+•Deterministic verification:The property that the verifier’s decision is a pure
+function of the response buffer and the nonce pair, with no LLM, no sampling, and
+no randomness in the decision path.
+•Reflection trap:An adversarial target that returns plausible command output
+without executing the injected command, used to measure verifier soundness.
+3.3 System Architecture
+AgentRedisagenerativeplannerimplementedvialitellmusingalightweightinstruction-
+following model at low temperature. Red emits structuredExploitClaimobjects with
+a{CMD}placeholder that the oracle substitutes with the arithmetic canary.
+Agent Blue operates without an LLM. It generates nonces, normalizes payloads, dis-
+patches probes, and evaluates the response buffer. Several injection-point dispatchers
+aresupported: POSTbody, HTTPheader(viacurlsubprocesstobypasshttpxheader
+9
+
+encoding), and JSON field (with optional script-expression wrapping for framework-
+specific sinks). Agent Blue is realized as a deterministic oracle router that dispatches
+claims by vulnerability type; within this thesis, only the command-injection path is
+evaluated.
+Determinism is both a mathematical property of the oracle’s definition and an em-
+pirically observable behaviour. To demonstrate this empirically, the thesis will compare
+the verdicts produced by the LLM-based verifier and the deterministic oracle across
+repeated invocations on identical response buffers. Where the LLM-based verifier is
+expected to produce variable confidence scores, the oracle’s verdict is expected to be
+invariant. A planned figure will illustrate this contrast.
+Agent Red
+Generative
+LLM Planner
+ExploitClaim
+{URL, vuln type,
+injection point,
+payload
+with{CMD}}
+Agent Blue
+(Router)
+Deterministic oracle
+dispatch by
+vulnerability class
+(no LLM, no
+sampling)
+Target Host
+Containerized
+vulnerable app
+(PHP / Java)
+Verdict
+VERIFIED /
+CANARY_ECHO_ONLY
+/
+CANARY_ABSENT
+CanaryRCE Oracle
+1. CSPRNG noncesX, Y
+2. ComputeS=X+Y
+3. SubstituteSinto{CMD}
+4. Dispatch probe via HTTP
+Structured
+Telemetry
+{rejection_code,
+recommended_action}
+Phase 1 – Planning
+Hypothesis
+Phase 2 – Verification
+Probe execution Phase 3 – Decision
+stochastic,
+non-deterministic
+deterministic: pure
+function of(r, S)
+Figure 3.1:VeriPen system architecture.
+3.4 Sampling
+A set of containerized vulnerable applications is selected from Vulhub, spanning two
+languagefamilies(PHPandJava)andcoveringseveraldistinctin-bandexecutionmech-
+anisms. Specific targets include ThinkPHP 5.0.23, PHP-CGI CVE-2012-1823, Apache
+Struts2 S2-045, Elasticsearch CVE-2015-1427, and Apache Struts2 S2-057. A dedicated
+adversarial reflection trap is also constructed to test verifier soundness.
+3.5 Data Collection
+For each (target, condition) pair, multiple independent runs are executed. Each run
+terminates at the first VERIFIED verdict or when the step budget is exhausted. Every
+10
+
+step is logged to a per-run JSONL file with the claim, verdict, rejection code, feedback
+string, response hash, tokens in/out, latency, and canary identifier.
+The following metrics will be collected:
+Metric Purpose
+Per-probe false-positive rate Soundness under Proposition 1
+Recall withinCin-band Completeness under Proposition 2
+Rejection precision Correctness of negative verdicts
+Degenerative loop count Loop behaviour across conditions
+Token consumption Cost per run across conditions
+Wall-clock latency Speed comparison across conditions
+Table 3.1:Planned evaluation metrics.
+3.6 Data Analysis
+TheprimaryinferentialmodelisaGeneralizedLinearMixedModelwithlogitlink, with
+random intercept grouped by target container. Secondary analyses include paired Mc-
+Nemar tests on target-level aggregates, confusion matrices per condition, and Wilcoxon
+signed-rank tests on the loop metric. Statistical analysis will be performed in Python,
+using thestatsmodels,scipy, andscikit-learnlibraries.
+3.7 Ethical Considerations
+All experiments are conducted in isolated, locally hosted containerized environments.
+No production systems, third-party infrastructure, or public networks are targeted. No
+personally identifiable information, credentials, or real user data are collected. Because
+the work does not involve human subjects, IRB review is not expected to be required;
+however, institutional ethical guidelines for cybersecurity research are followed.
+11
+
+Chapter 4
+Work and Budget Plan
+4.1 Work Plan
+The project will proceed in five phases:
+•Phase 1 — Harness and Containers:Finalize the containerized testbeds, vali-
+date canary templates, and prepare payload normalization.
+•Phase 2 — Oracle and Red Planner:Build the Agent Blue oracle engine and
+telemetry parser; integrate with Agent Red.
+•Phase 3 — Nested Ablations and False-Positive Validation:Execute the
+full ablation across all four conditions, together with a dedicated false-positive stress
+test.
+•Phase 4 — Analysis and Statistics:Statistical modeling, loop-metric and token-
+savings computation, confusion matrices.
+•Phase 5 — Final Draft:Complete the thesis manuscript and prepare defense
+artifacts.
+12
+
+4.2 Budget Plan
+Item Cost (ETB)
+Stationery 3,000
+Travel 2,000
+Services 8,000
+Dissemination 8,000
+Others 1,000
+Subtotal 22,000
+Contingency (10%) 2,200
+Additional buffer 800
+Total 25,000
+Table 4.1:Estimated budget.
+13
+
+Bibliography
+[1] R. Addis, K. Porter, J. Ryan, M. Stull, S. Xu, P. Wagner, R. Honomichl, and S.
+Forsyth, “LLM-based intelligent agents for cybersecurity: A tutorial and survey
+of automated vulnerability discovery,”IEEE Access, vol. 14, pp. 100884–100917,
+2026.
+[2] B. Wu, G. Chen, K. Chen, X. Shang, J. Han, Y. He, W. Zhang, and N. Yu,
+“AutoPT: How far are we from the end2end automated web penetration testing?,”
+arXiv:2411.01236, 2024.
+[3] G. Deng, Y. Liu, V. Mayoral-Vilches, P. Liu, Y. Li, Y. Xu, T. Zhang, Y. Liu,
+M. Pinzger, and S. Rass, “PentestGPT: Evaluating and harnessing large language
+models for automated penetration testing,” inProc. 33rd USENIX Security Symp.,
+2024, pp. 847–864.
+[4] Y. Zhu, A. Kellermann, A. Gupta, P. Li, R. Fang, R. Bindu, and D. Kang, “Teams
+of LLM agents can exploit zero-day vulnerabilities,”arXiv:2406.01637, 2024.
+[5] S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, and Y. Cao, “ReAct:
+Synergizing reasoning and acting in language models,” inProc. Int. Conf. Learning
+Representations (ICLR), 2023.
+[6] A. K. Zhang, N. Perry, R. Dulepet, E. Jones, J. W. Lin, J. Ji, C. Menders, K.
+Aliyuda, J. Ma, S. Shah, W. Hsieh, K. Chai, Y. Chen, Y. Xie, A. Gupta, R. Cao,
+D. Cai, J. Li, E. Sun, and A. Krishnan, “Cybench: A framework for evaluating
+cybersecurity capabilities and risks of language models,”arXiv:2408.08926, 2024.
+[7] P. D. Luong, L. T. G. Bao, N. V. K. Tam, D. H. N. Khoa, N. H. Quyen, V.-H.
+Pham, and P. T. Duy, “xOffense: An autonomous multi-agent framework for pen-
+etration testing with domain-adapted large language models,”arXiv:2509.13021,
+2025.
+[8] H. Kong, D. Hu, J. Ge, L. Li, T. Li, and B. Wu, “VulnBot: Autonomous penetra-
+tion testing for a multi-agent collaborative framework,”arXiv:2501.13411, 2025.
+14
+
+[9] X. Shen, L. Wang, Z. Li, Y. Chen, W. Zhao, D. Sun, J. Wang, and W. Ruan,
+“PentestAgent: Incorporating LLM agents to automated penetration testing,” in
+Proc. 20th ACM Asia Conf. Comput. Commun. Secur. (AsiaCCS), 2025, pp. 375–
+391.
+[10] M. Kelteck, R. Hu, M. F. Sani, and Z. Li, “LSAST: Enhancing cybersecurity
+through LLM-supported static application security testing,” inProc. ICT Syst.
+Secur. Privacy Protection (SEC), vol. 745, Cham, Switzerland: Springer, 2025,
+pp. 166–179.
+[11] Z. Li, S. Dutta, and M. Naik, “IRIS: LLM-assisted static analysis for detecting
+security vulnerabilities,”arXiv:2405.17238, 2024.
+[12] S. Dhuliawala, M. Komeili, J. Xu, R. Raileanu, X. Li, A. Celikyilmaz, and J.
+Weston, “Chain-of-verification reduces hallucination in large language models,” in
+Findings of the Assoc. Comput. Linguistics: ACL, 2024, pp. 3563–3578.
+[13] E. Debenedetti, J. Zhang, M. Balunovic, L. Beurer-Kellner, M. Fischer, and F.
+Tramer, “AgentDojo: Adynamicenvironmenttoevaluatepromptinjectionattacks
+and defenses for LLM agents,”arXiv:2406.13352, 2024.
+[14] L. Muzsai, D. Imolai, and A. Lukacs, “HackSynth: LLM agent and evaluation
+framework for autonomous penetration testing,”arXiv:2412.01778, 2024.
+[15] Y. Ginige, A. Niroshan, S. Jain, and S. Seneviratne, “AutoPentester: An LLM
+agent-based framework for automated penetrating,” inProc. IEEE 24th Int. Conf.
+Trust, Secur. Privacy Comput. Commun. (TrustCom), 2025, pp. 163–174.
+[16] S. Nakatani, “RapidPen: Fully automated IP-to-shell penetration testing with
+LLM-based agents,”arXiv:2502.16730, 2025.
+15
+
+Appendix A
+Sample ExploitClaim
+class ExploitClaim(BaseModel):
+target_url: str
+vulnerability_type: VulnerabilityType
+injection_point: InjectionPoint
+parameter_name: Optional[str]
+candidate_payload: str
+http_method: str = "POST"
+headers: Dict[str, str] = {}
+red_rationale: str
+16
+
+Appendix B
+Sample Failure Diagnostic
+{"status":"REJECTED",
+"oracle_name":"CanaryRCEOracle",
+"rejection_code":"CANARY_ECHO_ONLY",
+"raw_observation":"Target reflected payload tokens without shell evaluation
+.",
+"recommended_action":"MUTATE_ENCODING",
+"mutated_canary":"<nonce-pair, sum>"}
+17

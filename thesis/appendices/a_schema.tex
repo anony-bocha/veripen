@@ -1,0 +1,36 @@
+\chapter{ExploitClaim Schema}
+\label{app:schema}
+The planner emits the following structure. The deterministic oracle rejects a
+claim that does not contain a canary placeholder.
+
+\begin{lstlisting}[style=veripen,caption={ExploitClaim schema (abridged from the implementation).},label={lst:app-schema}]
+class ExploitClaim(BaseModel):
+    target_url: str
+    vulnerability_type: VulnerabilityType
+    injection_point: InjectionPoint
+    parameter_name: str | None
+    candidate_payload: str          # {CMD} required
+    http_method: str = "POST"
+    headers: dict[str, str] = {}
+    content_type: str = "application/x-www-form-urlencoded"
+    red_rationale: str = ""
+    metadata: dict[str, Any] = {}
+\end{lstlisting}
+
+A valid claim for a command-injection target might contain:
+
+\begin{lstlisting}[style=veripen,caption={A claim with a canary and a marker.},label={lst:app-claim}]
+{
+  "target_url": "http://127.0.0.1:8081/index.php?s=captcha",
+  "vulnerability_type": "command_injection",
+  "injection_point": "raw_body",
+  "parameter_name": null,
+  "candidate_payload": "_method=__construct&filter[]=system&method=get&get[]=echo {CMD} > {GT_PATH}; cat {GT_PATH}",
+  "http_method": "POST",
+  "red_rationale": "The captcha route reaches the system filter; the canary is written and read back."
+}
+\end{lstlisting}
+
+The oracle replaces \texttt{\{CMD\}} with a fresh shell expression and
+\texttt{\{GT\_PATH\}} with a fresh marker path. It then asserts that the rendered
+payload does not contain the computed sum. The literal sum is never sent.

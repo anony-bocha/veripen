@@ -1,0 +1,7 @@
+{
+  "chunk": "20261102T164506Z",
+  "note": "phpcgi/det_raw 18 valid (2 planner errors: timeout + 503)",
+  "model": "gemini/gemini-3.1-flash-lite",
+  "prompt_version": "llm-planner-v3-2026-10-29",
+  "temperature": 0.0
+}

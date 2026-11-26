@@ -1,0 +1,13 @@
+name: command-injection-pilot
+description: Pilot run on the two in-scope PHP command-injection targets.
+targets:
+  - thinkphp
+  - phpcgi
+conditions:
+  - det_structured
+runs_per_condition: 5
+max_steps: 6
+planner: heuristic
+output_dir: results
+store_responses: true
+log_canaries: true

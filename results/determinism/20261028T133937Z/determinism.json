@@ -1,0 +1,358 @@
+{
+  "timestamp": "2026-10-28T13:39:37.228056+00:00",
+  "probes_per_block": 100,
+  "repetitions": 20,
+  "blocks": [
+    "mock",
+    "reflect",
+    "truncate",
+    "error",
+    "evaluate"
+  ],
+  "modes": [
+    "expression",
+    "literal"
+  ],
+  "verifiers": [
+    "veripen",
+    "literal_sum",
+    "naive_19_digit",
+    "keyword",
+    "status_2xx"
+  ],
+  "total_evaluations": 80000,
+  "total_verdict_flips": 0,
+  "llm_judge": "not run (no API key)",
+  "results": {
+    "veripen": {
+      "responses": 500,
+      "evaluations": 10000,
+      "flips": 0,
+      "max_distinct_verdicts": 1,
+      "verified_evaluations": 4000,
+      "verified_rate": 0.4,
+      "by_block": {
+        "mock|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "reflect|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "truncate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "error|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "evaluate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        }
+      }
+    },
+    "naive_19_digit": {
+      "responses": 1000,
+      "evaluations": 20000,
+      "flips": 0,
+      "max_distinct_verdicts": 1,
+      "verified_evaluations": 16000,
+      "verified_rate": 0.8,
+      "by_block": {
+        "mock|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "mock|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "reflect|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "reflect|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "truncate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "truncate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "error|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "error|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "evaluate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "evaluate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        }
+      }
+    },
+    "keyword": {
+      "responses": 1000,
+      "evaluations": 20000,
+      "flips": 0,
+      "max_distinct_verdicts": 1,
+      "verified_evaluations": 4000,
+      "verified_rate": 0.2,
+      "by_block": {
+        "mock|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "mock|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "reflect|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "reflect|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "truncate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "truncate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "error|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "error|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "evaluate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "evaluate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        }
+      }
+    },
+    "status_2xx": {
+      "responses": 1000,
+      "evaluations": 20000,
+      "flips": 0,
+      "max_distinct_verdicts": 1,
+      "verified_evaluations": 16000,
+      "verified_rate": 0.8,
+      "by_block": {
+        "mock|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "mock|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "reflect|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "reflect|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "truncate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "truncate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "error|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "error|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "evaluate|expression": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "evaluate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        }
+      }
+    },
+    "literal_sum": {
+      "responses": 500,
+      "evaluations": 10000,
+      "flips": 0,
+      "max_distinct_verdicts": 1,
+      "verified_evaluations": 8000,
+      "verified_rate": 0.8,
+      "by_block": {
+        "mock|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "reflect|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "truncate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        },
+        "error|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 0
+        },
+        "evaluate|literal": {
+          "responses": 100,
+          "evaluations": 2000,
+          "flips": 0,
+          "max_distinct_verdicts": 1,
+          "verified_evaluations": 2000
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "demo",
+  "description": "Offline demonstration using the local mock target and reflection trap.",
+  "targets": [
+    "mock"
+  ],
+  "conditions": [
+    "det_structured"
+  ],
+  "runs_per_condition": 1,
+  "max_steps": 3,
+  "planner": "heuristic",
+  "verifier": null,
+  "feedback": null,
+  "llm_model": null,
+  "temperature": 0.2,
+  "max_tokens": 900,
+  "include_canary_in_judge": false,
+  "fallback_on_error": false,
+  "output_dir": "results",
+  "seed": 42,
+  "store_responses": false,
+  "log_canaries": true,
+  "request_timeout": 10.0,
+  "max_response_chars": 8000
+}

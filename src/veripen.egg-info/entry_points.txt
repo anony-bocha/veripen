@@ -1,0 +1,2 @@
+[console_scripts]
+veripen = veripen.cli:main

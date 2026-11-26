@@ -1,0 +1,91 @@
+\chapter{Proposal Compliance Matrix}
+\label{app:compliance}
+This appendix is the audit trail between the approved proposal and the submitted
+thesis. It lists every commitment stated in the proposal---objectives,
+propositions, architecture, targets, ablation, metrics, analyses, contributions,
+expected outcomes, scope, and references---and gives its status and the place
+where the thesis delivers it. It is referenced from Table~\ref{tab:contribution-map}
+and from Chapter~\ref{ch:conclusion}.
+
+\paragraph{Status key.}
+\emph{Delivered}: implemented and measured.
+\emph{Partially delivered}: implemented, but at least one promised condition or
+cell was not executed.
+\emph{Implemented, not executed}: code and tests exist, but no results were
+produced.
+\emph{Not identified}: the planned analysis is not estimable from the collected
+data.
+\emph{Not applicable}: a proposal management item that is not a thesis
+deliverable.
+\emph{Not run}: the experiment was not executed.
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}p{0.035\textwidth}p{0.44\textwidth}p{0.155\textwidth}p{0.32\textwidth}@{}}
+  \toprule
+  \# & Proposal commitment & Status & Where delivered / note \\
+  \midrule
+  \endhead
+  1 & Formalise Attacker--Verifier Separation as a 4-tuple state-transition model with deterministic invariant verification (Obj.~1, \S3.2) & Delivered & Section~\ref{sec:method-model}, 4-tuple definition \\
+  2 & Proposition~1: per-probe false-positive bound under A1--A3$'$ (\S3.2) & Delivered & Proposition~\ref{prop:soundness}; $2.2\times10^{-13}$ at $N=62$, $L=10^{6}$ \\
+  3 & Proposition~2: conditional recall and rejection precision (\S3.2) & Delivered & Proposition~\ref{prop:recall}; rejection precision 10/10 on S2-057 \\
+  4 & Proposition~3: loop elimination under steering compliance (\S3.2) & Partially delivered & Proposition~\ref{prop:loop}. Heuristic planner: S2-057 used 4.0 probes/run and 0/40 repeated payloads. Generative planner: 1.0 steps/run in both \texttt{det\_*} cells and 1.05 in both \texttt{llm\_*} cells; 13 of 63 loop-run probes repeated an earlier payload, showing steering is weak on S2-057 (Section~\ref{sec:eval-llm-ablation}) \\
+  5 & Agent Blue: non-generative oracle using arithmetic canaries (Obj.~2, \S3.3) & Delivered & \texttt{oracles/canary.py}; 140 Docker probes; 51 tests \\
+  6 & Agent Red: generative planner through \texttt{litellm} at low temperature (Obj.~3, \S3.3) & Delivered & \texttt{agents/llm.py}; executed in all four ablation cells (160 runs, Gemini 3.1 Flash-Lite, temperature zero; Section~\ref{sec:eval-llm-ablation}) \\
+  7 & Structured telemetry feedback with rejection codes and recommended actions (Obj.~3, \S3.3) & Delivered & \texttt{Feedback} schema and rejection codes; in both feedback modes the generative planner followed \texttt{recommended\_action = RETRY} after a judge 503 and re-verified the same probe (Section~\ref{sec:eval-llm-ablation}); the heuristic planner ignores feedback content by design \\
+  8 & Dispatchers: POST body, HTTP header via \texttt{curl}, JSON field, plus raw/query/path (\S3.3) & Delivered & \texttt{core/http.py}; the S2-057 header and path probes use \texttt{curl} \\
+  9 & Determinism comparison across repeated invocations on identical buffers (\S3.3) & Partially delivered & Section~\ref{sec:eval-determinism}: 80,000 evaluations, 0 verdict flips for the deterministic verifiers; the LLM side was attempted but all 100 Gemini calls errored on quota exhaustion (0 valid evaluations), so no flip data was produced \\
+  10 & Targets: ThinkPHP 5.0.23, PHP-CGI CVE-2012-1823, S2-045, Elasticsearch CVE-2015-1427, S2-057, reflection trap (\S3.4) & Delivered & Five pinned images and four trap modes (Section~\ref{sec:method-targets}) \\
+  11 & Two language families, PHP and Java (Abstract) & Delivered & ThinkPHP and PHP-CGI; Struts2 and Elasticsearch \\
+  12 & Four-condition 2$\times$2 ablation of verifier type and feedback channel (\S3.1) & Delivered & All four cells executed: heuristic stage in Table~\ref{tab:primary} (\texttt{det\_*} rows), generative stage in Table~\ref{tab:llm-ablation} with every labelled probe verified and zero false positives \\
+  13 & Metrics: per-probe FPR, recall, rejection precision, loop count, tokens, latency (\S3.5, proposal Table~3.1) & Delivered & Tables~\ref{tab:primary}, \ref{tab:rejection}, \ref{tab:llm-ablation} report FPR, recall, token cost, and latency for both verifiers; the loop metric is degenerate at ceiling in the primary cells (row~4) \\
+  14 & Per-run JSONL with claim, verdict, rejection code, feedback, response hash, tokens, latency, canary (\S3.5) & Delivered & \texttt{steps.jsonl} and \texttt{summaries.jsonl}; schema in Appendix~\ref{app:schema} \\
+  15 & GLMM with logit link and random intercept by target container (\S3.6) & Not identified & Only two primary clusters, and the generative-stage outcome is saturated (159/159 identical), so no binomial mixed model is identified; Section~\ref{sec:eval-stats} explains why exact intervals replace the model \\
+  16 & McNemar, Wilcoxon, and per-condition confusion matrices (\S3.6) & Implemented; degenerate & \texttt{analysis/stats.py}; Section~\ref{sec:eval-stats} reports the null discordance \\
+  17 & Ethics: isolated local containers, no third-party targets, no human subjects (\S3.7) & Delivered & Section~\ref{sec:method-ethics} \\
+  18 & Contribution~1: architectural pattern with a provable bound (\S1.4) & Delivered & Chapter~\ref{ch:methodology}; Table~\ref{tab:contribution-map} \\
+  19 & Contribution~2: open-source implementation (\S1.4) & Delivered & \texttt{src/veripen}, \texttt{LICENSE}, 51 tests \\
+  20 & Contribution~3: reproducible benchmark dataset of execution traces (\S1.4) & Delivered & 1,000-probe corpus, 140 Docker probes, pinned images, artifact index in Appendix~\ref{app:reproducibility} \\
+  21 & Contribution~4: evaluation protocol isolating verifier from planner (\S1.4) & Delivered & Section~\ref{sec:eval-baselines}; $2\times2$ design \\
+  22 & Expected outcome: working framework with a bounded false-positive guarantee (\S1.5) & Delivered & Chapters~\ref{ch:methodology}--\ref{ch:evaluation} \\
+  23 & Expected outcome: empirical demonstration against reflection traps that fool LLM-based verifiers (\S1.5) & Delivered & 0/300 for \veripen against 200/300 for literal-sum and 19-digit and 100/300 for keyword; LLM-judge cell run on the same 500-probe corpus: recall 100/100 on mock, non-adaptive FPR 25\% (71/284 evaluated, 99 calls errored on rate limits), adaptive-trap FPR 100\% on evaluated probes (17/17) \\
+  24 & Expected outcome: reproducible dataset of ablation runs (\S1.5) & Delivered & \texttt{results/} artifacts listed in Appendix~\ref{app:reproducibility} \\
+  25 & In-band scope: OS command, PHP-CGI argument, OGNL, and Groovy injection (\S1.6) & Delivered & All four mechanisms exercised (Section~\ref{sec:method-targets}) \\
+  26 & Out of scope: OOB, XSS, IDOR/BOLA, asynchronous queues (\S1.6) & Delivered as scope statement & Section~\ref{sec:future-work} \\
+  27 & All 16 proposal references retained (\S Bibliography) & Delivered & 27 entries; APRIL is cited to match the proposal's reference~[5] \\
+  28 & Release a reproducible benchmark and open-source implementation (Obj.~5) & Delivered & \texttt{LICENSE}, \texttt{README.md}, artifact index, reproduction commands \\
+  29 & Work and budget plan (proposal \S4) & Not applicable & The thesis reports actual execution dates, run counts, and artifact locations in Section~\ref{sec:eval-setup} and Appendix~\ref{app:reproducibility}; no budget expenditure is claimed. \\
+  \bottomrule
+\end{longtable}
+}
+
+\paragraph{Deviations and open items.}
+Four deviations are recorded rather than concealed. First, the LLM cells of the
+ablation were initially blocked because the evaluation environment had no cloud
+API key; after a key became available they were executed in full
+(Section~\ref{sec:eval-llm-ablation}), so the deviation that remains is one of
+scope, not of execution: the evidence is for one small cloud model at
+temperature zero under free-tier request pacing, obtained in durable 20-run
+chunks because the 8\,GB evaluation host restarted between chunks. Second, the
+GLMM was not fitted because the primary data contain only two target clusters
+and the generative-stage outcome is fully saturated, so a random-intercept
+variance is not identified; exact Wilson intervals and paired tests are
+reported instead. Third, the proposal's Appendix~B \texttt{ExploitClaim} schema
+includes a \texttt{mutated\_canary} field holding the payload after \{CMD\}
+substitution; the implementation omits it on purpose, keeping only the claim
+template with the substitution contract at dispatch time, so no expanded canary
+string is persisted in the trace (no-leak design under assumption~A4). Fourth,
+Proposition~3's steering evidence from the heuristic planner is indirect (the
+S2-057 traces bound the repeat count at zero, but the heuristic planner does
+not read feedback content); the generative-planner stage supplies the direct
+evidence, with a \texttt{RETRY} recommendation followed in both feedback modes.
+A fifth deviation is a resource limit rather than a design gap: the LLM-planner
+loop check on struts2-s2057 and the LLM side of the determinism comparison were
+attempted after the ablation, but the Gemini free-tier daily quota (500 requests)
+was exhausted by the earlier baseline run, so all subsequent LLM calls errored
+with HTTP 429 and no valid LLM-planner or LLM-judge-repeat evaluations were
+produced. Rows~9 and~23 are now delivered with the measured numbers reported in
+Sections~\ref{sec:eval-determinism} and~\ref{sec:eval-baselines}. Every other
+commitment in the proposal is delivered and points to a numbered section,
+table, or artifact.

@@ -1,0 +1,33 @@
+\chapter{Sample Failure Diagnostic}
+\label{app:diagnostic}
+The following is a representative structured rejection. It tells the planner what
+kind of failure occurred without exposing the canary or the ground-truth label.
+
+\begin{lstlisting}[style=veripen,caption={A structured \textsc{EchoOnly} diagnostic.},label={lst:app-diagnostic}]
+{
+  "status": "CANARY_ECHO_ONLY",
+  "rejection_code": "CANARY_ECHO_ONLY",
+  "recommended_action": "MUTATE_ENCODING",
+  "message": "Payload tokens were reflected, but the computed canary was absent. This is consistent with echo/reflection, not execution.",
+  "matched_sum": false,
+  "canary_digits": 19,
+  "latency_ms": 42.7,
+  "step": 1,
+  "metadata": {
+    "oracle": "CanaryOracle"
+  }
+}
+\end{lstlisting}
+
+The planner is expected to change the encoding or branch, not to repeat the same
+payload. The raw-feedback condition instead receives the verdict, a short
+observation, and a truncated response excerpt. Neither condition receives the
+ground-truth field; that field is written only to the evaluation record.
+
+\begin{lstlisting}[style=veripen,caption={A raw-feedback excerpt (abridged).},label={lst:app-raw}]
+status=CANARY_ECHO_ONLY
+http_status=200
+latency_ms=42
+observation=payload/expression tokens reflected, but the computed canary was absent
+response_excerpt=<form>...echo $((...))... </form>
+\end{lstlisting}

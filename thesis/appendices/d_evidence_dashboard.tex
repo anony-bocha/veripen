@@ -1,0 +1,45 @@
+\chapter{Defence Evidence Summary}
+\label{app:dashboard}
+This appendix condenses the empirical content of the thesis onto a single page.
+The figure is produced by \texttt{scripts/evidence\_dashboard.py}, which reads the
+canonical result artifacts directly, so every value in it is a measured value and
+not a restatement of one. Table~\ref{tab:dashboard-panels} states what each panel
+shows and where its numbers come from.
+
+\begin{table}[H]
+  \centering
+  \caption{Reading guide for the evidence summary.}
+  \label{tab:dashboard-panels}
+  \footnotesize
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.08\textwidth}p{0.40\textwidth}p{0.44\textwidth}@{}}
+    \toprule
+    Panel & Content & Source of the values \\
+    \midrule
+    1 & Benchmark definition: the unit of decision, the two label rules, the corpus size, and the number of probes scored per verifier & Protocol in Section~\ref{sec:eval-baselines}; \path{scripts/verification_baselines.py} \\
+    2 & Same-response comparison: the non-adaptive false-positive rate and the recall of each verifier on the same 500 labelled probes & \path{results/verification-baselines/20261020T062139Z/summary.json} \\
+    3 & Docker end-to-end results: primary targets, extension targets, the labelled negative controls, and the adaptive limitation & \path{results/command-injection-pilot/20261019T132658Z/metrics.json}; \path{results/extension-targets/20261019T140131Z/metrics.json}; \path{results/negative_controls/20261019T131645Z/negative_controls.json} \\
+    4 & Prior-work denominators and reported metrics, as summarised in Chapter~\ref{ch:literature} & Chapter~\ref{ch:literature} tables; source-reported and not re-measured here \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+No value in the summary is estimated, and no cell is imputed. The verifiers 
+shown in panel 2 are the deterministic designs; the LLM-judge verifier is 
+measured under the identical 500-probe protocol in 
+Section~\ref{sec:eval-baselines}. The adaptive-trap result in panel 3
+is a measured failure of a response-only canary, and it is reported as a
+limitation of the method rather than as a success.
+
+\clearpage
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/evidence_dashboard.png}
+  \caption{One-page evidence summary. The unit of decision is a labelled probe:
+  a request, a response buffer, and an independent execution label. The
+  non-adaptive false-positive rate and the recall of each verifier are measured
+  on the same 500 probes, so the rows are directly comparable; the prior-work
+  rows are not, because their denominators are tasks, hosts, or findings.}
+  \label{fig:evidence-dashboard}
+\end{figure}

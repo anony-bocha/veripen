@@ -1,0 +1,10 @@
+services:
+  phpcgi:
+    image: vulhub/php:5.4.1-cgi
+    container_name: veripen-phpcgi
+    ports:
+      - "8082:80"
+    volumes:
+      - ./phpcgi/index.php:/var/www/html/index.php:ro
+    mem_limit: 512m
+    restart: "no"

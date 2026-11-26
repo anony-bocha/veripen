@@ -1,0 +1,9 @@
+name: demo
+description: Offline demonstration using the local mock target and reflection trap.
+targets: []
+conditions:
+  - det_structured
+runs_per_condition: 1
+max_steps: 3
+planner: heuristic
+output_dir: results

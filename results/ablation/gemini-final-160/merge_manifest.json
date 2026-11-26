@@ -1,0 +1,99 @@
+{
+  "experiment": "ablation-gemini-final",
+  "model": "gemini/gemini-3.1-flash-lite",
+  "prompt_version": "llm-planner-v3-2026-10-29",
+  "temperature": 0.0,
+  "merged_at": "2026-11-02T17:26:16.261570+00:00",
+  "primary_chunks": [
+    {
+      "chunk": "20261029T085914Z",
+      "note": "thinkphp/det_structured original 20"
+    },
+    {
+      "chunk": "20261102T054800Z",
+      "note": "thinkphp/det_raw 20"
+    },
+    {
+      "chunk": "20261102T055141Z",
+      "note": "thinkphp/llm_structured 20"
+    },
+    {
+      "chunk": "20261102T055801Z",
+      "note": "thinkphp/llm_raw 20"
+    },
+    {
+      "chunk": "20261102T060339Z",
+      "note": "phpcgi/det_structured 20"
+    },
+    {
+      "chunk": "20261102T164506Z",
+      "note": "phpcgi/det_raw 18 valid (2 planner errors: timeout + 503)"
+    },
+    {
+      "chunk": "20261102T165415Z",
+      "note": "phpcgi/det_raw top-up +2"
+    },
+    {
+      "chunk": "20261102T165653Z",
+      "note": "phpcgi/llm_structured 20"
+    },
+    {
+      "chunk": "20261102T171010Z",
+      "note": "phpcgi/llm_raw 20"
+    }
+  ],
+  "quarantined_chunks": [
+    {
+      "chunk": "20261028T174619Z",
+      "reason": "Groq gpt-oss-120b pilot (200k tok/day cap) \u2014 archived, not part of Gemini dataset"
+    },
+    {
+      "chunk": "20261102T060718Z",
+      "reason": "phpcgi/det_raw DNS-failure burst (8 planner errors)"
+    },
+    {
+      "chunk": "20261102T063604Z",
+      "reason": "phpcgi/det_structured fragment: 10 valid rows discarded because the canonical cell already has 20; daemon died mid-run before det_raw"
+    },
+    {
+      "chunk": "20261102T064009Z",
+      "reason": "daemon-down stub"
+    },
+    {
+      "chunk": "20261102T064104Z",
+      "reason": "daemon-down stub (image had to be re-pulled)"
+    },
+    {
+      "chunk": "20261102T071237Z",
+      "reason": "daemon-down stub (stale container metadata)"
+    }
+  ],
+  "counts": {
+    "phpcgi/det_raw": {
+      "20261102T164506Z": "18/18 verified",
+      "20261102T165415Z": "2/2 verified"
+    },
+    "phpcgi/det_structured": {
+      "20261102T060339Z": "20/20 verified"
+    },
+    "phpcgi/llm_raw": {
+      "20261102T171010Z": "20/20 verified"
+    },
+    "phpcgi/llm_structured": {
+      "20261102T165653Z": "20/20 verified"
+    },
+    "thinkphp/det_raw": {
+      "20261102T054800Z": "20/20 verified"
+    },
+    "thinkphp/det_structured": {
+      "20261029T085914Z": "20/20 verified"
+    },
+    "thinkphp/llm_raw": {
+      "20261102T055801Z": "20/20 verified"
+    },
+    "thinkphp/llm_structured": {
+      "20261102T055141Z": "20/20 verified"
+    }
+  },
+  "total_valid_runs": null
+}

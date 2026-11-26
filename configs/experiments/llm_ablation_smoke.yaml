@@ -1,0 +1,21 @@
+name: llm-ablation-smoke
+description: Small end-to-end smoke test for the four-condition LLM ablation.
+targets:
+  - thinkphp
+  - phpcgi
+conditions:
+  - det_structured
+  - det_raw
+  - llm_structured
+  - llm_raw
+runs_per_condition: 1
+max_steps: 2
+planner: llm
+llm_model: null
+temperature: 0.0
+max_tokens: 900
+include_canary_in_judge: false
+fallback_on_error: false
+output_dir: results
+store_responses: true
+log_canaries: true

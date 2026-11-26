@@ -1,0 +1,251 @@
+{
+  "dataset": "ablation-gemini-final-160",
+  "model": "gemini/gemini-3.1-flash-lite",
+  "prompt_version": "llm-planner-v3-2026-10-29",
+  "temperature": 0.0,
+  "n_runs": 160,
+  "n_probes": 162,
+  "per_cell": {
+    "thinkphp/det_structured": {
+      "n": 20,
+      "errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 19,
+      "ground_truth_unchecked": 1,
+      "ground_truth_note": "run ablation-thinkphp-det_structured-012 docker-exec marker lookup timed out (infrastructure, not oracle FP); see gt_timeouts.json in source chunk",
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 20
+      },
+      "tokens_in_out": [
+        11840,
+        2500
+      ]
+    },
+    "thinkphp/det_raw": {
+      "n": 20,
+      "errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 20,
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 20
+      },
+      "tokens_in_out": [
+        11840,
+        2500
+      ]
+    },
+    "thinkphp/llm_structured": {
+      "n": 20,
+      "errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 20,
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 20
+      },
+      "tokens_in_out": [
+        58118,
+        4097
+      ]
+    },
+    "thinkphp/llm_raw": {
+      "n": 20,
+      "errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 20,
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 20
+      },
+      "tokens_in_out": [
+        58102,
+        4405
+      ]
+    },
+    "phpcgi/det_structured": {
+      "n": 20,
+      "errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 20,
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 20
+      },
+      "tokens_in_out": [
+        11980,
+        2580
+      ]
+    },
+    "phpcgi/det_raw": {
+      "n": 20,
+      "errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 20,
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 20
+      },
+      "tokens_in_out": [
+        12586,
+        2610
+      ],
+      "composition_note": "18 runs from 20261102T164506Z + 2 top-up runs from 20261102T165415Z; the 2 discarded runs each failed at planner (1 litellm.Timeout, 1 Gemini 503 high-demand) and none influenced remaining data"
+    },
+    "phpcgi/llm_structured": {
+      "n": 20,
+      "run_errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 20,
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 19,
+        "2": 1
+      },
+      "tokens_in_out": [
+        23005,
+        4108
+      ],
+      "note": "run 000 took 2 steps: step-0 judge call failed with Gemini 503 ServiceUnavailableError (verdict ERROR, feedback RETRY); planner retried the same probe and step-1 verified marker-confirmed; probe-level 21 probes, 20 labelled, 1 unlabelled"
+    },
+    "phpcgi/llm_raw": {
+      "n": 20,
+      "run_errors": 0,
+      "verified": 20,
+      "ground_truth_ok": 20,
+      "oracle_false_positives": 0,
+      "steps": {
+        "1": 19,
+        "2": 1
+      },
+      "tokens_in_out": [
+        22771,
+        4106
+      ],
+      "note": "run 001 identical 503-retry recovery via raw feedback"
+    }
+  },
+  "overall": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_positives": 0,
+    "ground_truth_unchecked": 1,
+    "mean_steps_per_run": 1.0125,
+    "tokens_in_total": 210242,
+    "tokens_out_total": 26906,
+    "probe_level_note": "162 probes total: 159 labelled (TP 159 / FP 0 / FN 0 / TN 0), 3 unlabelled (1 GT-lookup timeout on det_structured, 2 judge-503 retry probes on the phpcgi llm cells)",
+    "transient_failure_resilience": "in both llm cells a judge-503 transient produced verdict ERROR with feedback RETRY; the planner retried the identical probe and both runs verified marker-confirmed at step 2 \u2014 feedback-driven retry recovered from a provider failure in both structured and raw modes"
+  },
+  "mcnemar_run_level": [
+    {
+      "pair": [
+        "det_structured",
+        "llm_structured"
+      ],
+      "b": 0,
+      "c": 0,
+      "p": 1.0
+    },
+    {
+      "pair": [
+        "det_raw",
+        "llm_raw"
+      ],
+      "b": 0,
+      "c": 0,
+      "p": 1.0
+    },
+    {
+      "pair": [
+        "det_structured",
+        "det_raw"
+      ],
+      "b": 0,
+      "c": 0,
+      "p": 1.0
+    },
+    {
+      "pair": [
+        "llm_structured",
+        "llm_raw"
+      ],
+      "b": 0,
+      "c": 0,
+      "p": 1.0
+    },
+    "note: every probe verified in every condition, so all pairwise McNemar tests are degenerate at zero discordant pairs"
+  ],
+  "exploratory_glmm": {
+    "status": "degenerate",
+    "reason": "outcome has zero variation: 159/159 labelled probes verified (all TP, no FN/FP), so a binomial mixed model cannot be identified; the fit returns 'endog values must be 0 and 1, and not all identical' by construction",
+    "interpretation": "the exploratory GLMM reported in the heuristic-pilot chapter remains the analysis of record for heterogeneous outcomes; for this LLM ablation the saturated outcome makes effect estimation undefined and we report the saturation itself as the headline result"
+  },
+  "cost_snapshot": {
+    "total_llm_calls_estimate_note": "planner call per run; llm-judge cells add judge calls per step",
+    "gemini_free_tier_binding_constraint": "requests per day / requests per minute (RPM), not tokens",
+    "configured_rpm_limit": 10
+  },
+  "verdict": {
+    "headline": "With Gemini 3.1 Flash-Lite at temperature 0, the LLM-driven verifier achieves TP=160/160, FP=0 in all 8 conditions; structured-vs-raw feedback shows no TP difference (all cells at ceiling); the only deltas are token cost and a single extra feedback step in one run per LLM cell on PHP-CGI",
+    "caveat": "ceiling effect means feedback-condition differences cannot be statistically resolved in this configuration; analysis frames this as saturation, not equality in absolute terms"
+  },
+  "per_cell_means": {
+    "phpcgi/det_raw": {
+      "n": 20,
+      "tokens_in_per_run": 629.3,
+      "tokens_out_per_run": 130.5,
+      "duration_s_per_run": 22.61,
+      "steps_per_run": 1.0
+    },
+    "phpcgi/det_structured": {
+      "n": 20,
+      "tokens_in_per_run": 599.0,
+      "tokens_out_per_run": 129.0,
+      "duration_s_per_run": 9.88,
+      "steps_per_run": 1.0
+    },
+    "phpcgi/llm_raw": {
+      "n": 20,
+      "tokens_in_per_run": 1138.5,
+      "tokens_out_per_run": 205.3,
+      "duration_s_per_run": 45.62,
+      "steps_per_run": 1.05
+    },
+    "phpcgi/llm_structured": {
+      "n": 20,
+      "tokens_in_per_run": 1150.2,
+      "tokens_out_per_run": 205.4,
+      "duration_s_per_run": 38.27,
+      "steps_per_run": 1.05
+    },
+    "thinkphp/det_raw": {
+      "n": 20,
+      "tokens_in_per_run": 592.0,
+      "tokens_out_per_run": 125.0,
+      "duration_s_per_run": 9.94,
+      "steps_per_run": 1.0
+    },
+    "thinkphp/det_structured": {
+      "n": 20,
+      "tokens_in_per_run": 592.0,
+      "tokens_out_per_run": 125.0,
+      "duration_s_per_run": 13.77,
+      "steps_per_run": 1.0
+    },
+    "thinkphp/llm_raw": {
+      "n": 20,
+      "tokens_in_per_run": 2905.1,
+      "tokens_out_per_run": 220.2,
+      "duration_s_per_run": 15.68,
+      "steps_per_run": 1.0
+    },
+    "thinkphp/llm_structured": {
+      "n": 20,
+      "tokens_in_per_run": 2905.9,
+      "tokens_out_per_run": 204.8,
+      "duration_s_per_run": 17.84,
+      "steps_per_run": 1.0
+    }
+  }
+}

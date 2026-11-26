@@ -1,0 +1,198 @@
+\chapter{Discussion and Conclusion}
+\label{ch:conclusion}
+
+\section{Discussion}
+\label{sec:discussion}
+The central argument of this thesis is that an autonomous penetration-testing
+agent should not be trusted to verify its own exploit claims. Generation is a
+search problem; verification is an evidence problem. \veripen separates the two
+and makes the verifier a deterministic function of the response buffer and a
+fresh arithmetic canary. The separation has three practical consequences.
+
+First, the verifier can be tested independently of the planner. A reflection trap
+can be probed without an LLM, and the same response buffer can be replayed through
+different verifiers. This is what makes the four-condition ablation meaningful: a
+difference in outcome can be attributed to the verifier or the feedback channel,
+not to a change in the planner's mood.
+
+Second, the canary invariant gives a concrete, checkable definition of success.
+A response either contains the 19-digit sum or it does not. The definition is
+narrow---it covers synchronous in-band execution---but within that scope it is
+unambiguous. This is a significant improvement over ``the response looks like
+\texttt{uid=0}.''
+
+Third, the separation exposes the limits of response-only verification. A target
+that evaluates the arithmetic expression without executing the command is
+indistinguishable from a target that executes it, if the only evidence is the
+response. The \texttt{evaluate} trap is a simple implementation of that attack.
+The thesis reports it as a limitation rather than pretending the oracle is
+universally sound. This honesty is part of the contribution: it defines the
+boundary of the guarantee and points to the next design (an out-of-band or
+side-effect channel) that would move it.
+
+The measured results support the first two consequences. On the two primary
+targets the oracle verified 80/80 probes, and on the two extension targets that
+executed correctly it verified 20/20; every verdict was confirmed by an
+independent marker file. The three non-adaptive controls produced zero false
+positives in 300 probes, and the S2-057 extension added ten more labelled
+rejections with no false positive. The adaptive \texttt{evaluate} trap produced
+100/100 false positives, which is the expected failure of a response-only
+channel, not a defect in the non-adaptive claim. The deterministic verifier used
+no model tokens and added no measurable latency beyond the target's own response
+time.
+
+The comparison with prior work is deliberately structural rather than a single
+leaderboard. COAPT reports task success over four VulnHub machines and five CVEs;
+GAP reports host-compromise success over twenty Vulhub environments; the
+maintained PentestGPT repository reports 90/104 XBOW tasks; AutoPenBench reports
+flag success and milestone coverage over 33 tasks. Those numbers are useful for
+comparing planners, but they do not say how often a verifier would accept a
+non-executing probe, because the denominator is a task or a host rather than an
+individual claim. The thesis therefore aligns the comparison at the decision unit:
+Table~\ref{tab:prior-practice} records what each system decides and on what
+scale, while Section~\ref{sec:eval-baselines} holds the responses and labels fixed
+and varies only the verifier. On that common 300-probe non-adaptive set,
+\veripen accepted none, the literal-sum and 19-digit baselines accepted 200, the
+HTTP-2xx baseline accepted 200, and the keyword baseline accepted 100 while
+missing every positive. That is direct evidence for the contribution, in a form
+that a task-success percentage cannot provide. The survey by \citet{addis2026}
+takes the same position on missing data: its comparison tables mark unreported
+fields as ``NR'' rather than imputing them, and this thesis follows that rule.
+Figure~\ref{fig:evidence-dashboard} (Appendix~\ref{app:dashboard}) presents this
+comparison, the benchmark, and the measured outcomes on a single page for
+examination. Appendix~\ref{app:compliance} records the status of every commitment
+in the approved proposal, including the three deviations discussed in
+Section~\ref{sec:limitations}.
+
+\section{Contributions Revisited}
+\label{sec:conclusion-contributions}
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Formalisation.} The thesis formalises Attacker--Verifier
+  Separation as a state-transition model, defines the canary protocol, and derives
+  a per-probe soundness bound under explicit assumptions. It also defines
+  conditional recall, rejection precision, and a behavioural loop proposition.
+  \item \textbf{Implementation.} It provides an open-source Python implementation
+  with a deterministic oracle, a \texttt{litellm} planner, an LLM judge baseline,
+  a harness, Docker Compose targets, reflection traps, a CLI, and a test suite.
+  \item \textbf{Evaluation design.} It defines a $2\times2$ ablation that crosses
+  verifier type with feedback channel, an independent marker-file ground truth,
+  a same-response baseline benchmark, and a JSONL artifact format suitable for
+  replication.
+  \item \textbf{Methodological correction.} It resolves the literal-sum ambiguity
+  in the original proposal, adds ground truth, and demotes the GLMM to an
+  exploratory analysis because the cluster count is too small for a stable
+  random-intercept model.
+\end{enumerate}
+
+\section{Limitations}
+\label{sec:limitations}
+\paragraph{Response-only evidence.} The oracle cannot distinguish execution from
+arithmetic evaluation by an adaptive target. This is the most important
+limitation. A side-effect check (file creation, out-of-band callback, or target
+instrumentation) would strengthen the evidence, but it changes the threat model
+and the deployment assumptions.
+
+\paragraph{Narrow scope.} The primary evaluation covers two PHP command-injection
+targets. OGNL, Groovy, out-of-band, blind, asynchronous, and client-side sinks are
+outside the quantitative claim. The Java targets are included as extensions, but
+their payloads and ground truth are less controlled. S2-045 and Elasticsearch
+verified successfully, while the pinned S2-057 showcase image did not enable the
+vulnerable namespace configuration and therefore contributed a negative case
+rather than an execution case.
+
+\paragraph{Formerly unrun LLM cells, now executed with scope caveats.} The
+LLM-as-judge and LLM-planner cells of the four-condition ablation were initially
+blocked on cloud API access and were later executed in full with a free-tier
+cloud planner/judge (Gemini 3.1 Flash-Lite, temperature zero):
+159/159 labelled probes verified with zero false positives across all four
+cells, plus two documented judge-transient retries. The executed evidence is
+model-specific: it shows the pipeline holds under one small, fast model at
+$p=0$ sampling under free-tier pacing, not that any LLM judge would behave the
+same. The reflection-trap benchmark for the judge and its repeated-evaluation
+variability are reported in Sections~\ref{sec:eval-baselines}
+and~\ref{sec:eval-determinism}; the adaptive \texttt{evaluate} trap remains the
+open adversarial boundary for any response-only reader, LLM or not.
+
+\paragraph{Ground-truth proxy.} The marker file proves that the command wrote the
+sum. It does not prove that the command achieved an attacker's actual objective.
+The thesis uses the marker as a conservative execution signal, not as a complete
+measure of exploit impact.
+
+\paragraph{Small cluster count.} The GLMM is exploratory. The primary inference
+uses paired tests and descriptive intervals, which are more appropriate for two
+primary targets.
+
+\paragraph{LLM variability.} The LLM planner and judge depend on a provider that
+can change model behaviour. The thesis records the model, temperature, prompt
+version, prompt rules, and client-side rate limits, but it cannot guarantee
+bit-for-bit reproducibility across provider updates. A frozen endpoint or a
+locally hosted model would improve this. The executed ablation also shows a
+provider-side transient failure mode (a 503 on a judge call) that the pipeline
+absorbed by a retried verification; the retry behaviour is documented rather
+than averaged away.
+
+\paragraph{Single-host evaluation.} All experiments run on one laptop with one
+Docker Engine. Network latency, container scheduling, and host load can affect
+timing metrics. The correctness metrics are less sensitive, but the latency
+results should be read as relative, not absolute.
+
+\section{Future Work}
+\label{sec:future-work}
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Side-effect verification.} Combine the response canary with a
+  target-side marker, a file-integrity check, or a controlled out-of-band
+  callback. The oracle could require two independent signals before returning
+  \textsc{Verified}.
+  \item \textbf{Adaptive-trap defences.} Use a second canary with a different
+  encoding or a challenge that requires a side effect the target cannot fake
+  without executing. Formalise the adversary's capabilities and derive a bound
+  for the combined channel.
+  \item \textbf{Broader targets.} Extend the primary evaluation to OGNL, Groovy,
+  blind command injection, and asynchronous sinks. Each requires a
+  target-specific ground truth and a revised assumption set.
+  \item \textbf{Planner integration.} Evaluate the oracle with a stronger
+  planner, a larger model, and a longer step budget. Measure steering compliance
+  and loop elimination directly rather than inferring them.
+  \item \textbf{Deployment.} Integrate the oracle into an existing agent
+  framework (for example, through a tool interface or the Model Context Protocol)
+  and measure the operational false-positive rate in a lab environment.
+  \item \textbf{Reproducibility artifact.} Publish the JSONL traces, the exact
+  prompts, the Docker image digests, and a script that regenerates the tables and
+  figures.
+\end{enumerate}
+
+\section{Ethical and Operational Guidance}
+\label{sec:conclusion-ethics}
+A deterministic verifier reduces false positives, but it does not make an
+autonomous agent safe to point at arbitrary systems. Operators should keep the
+following constraints:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item Run vulnerable targets only in an isolated lab or an authorised test
+  network, with ports bound to \texttt{127.0.0.1} where possible.
+  \item Treat the oracle's \textsc{Verified} as evidence of the canary command,
+  not as proof of business impact.
+  \item Do not expose the agent's planner or the target containers to the public
+  internet.
+  \item Log the canary and the marker path for reproducibility, but redact
+  credentials, tokens, and personal data from response excerpts.
+  \item Re-run the negative controls after any change to the payload templates,
+  the HTTP dispatcher, or the target images.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+Autonomous penetration-testing agents are only as useful as their ability to
+distinguish a real exploit from a plausible-looking response. \veripen addresses
+that problem by separating generation from verification and by grounding
+verification in a fresh arithmetic invariant that a non-executing target cannot
+echo. The design is narrow by construction: it covers synchronous in-band
+execution and it assumes that a non-executing target does not evaluate the canary
+expression. Within those assumptions, the oracle is deterministic, cheap, and
+testable. Outside them, the thesis is explicit about the failure modes.
+
+The contribution is not a claim that exploit verification is solved. It is a
+carefully scoped pattern, an implementation that makes the pattern reproducible,
+and an evaluation design that keeps the verifier honest. The next step is to
+strengthen the evidence channel and to test the pattern against adaptive targets
+and a broader set of execution mechanisms.

@@ -1,0 +1,8 @@
+services:
+  struts2-s2057:
+    image: vulhub/struts2:2.3.34-showcase
+    container_name: veripen-struts2-s2057
+    ports:
+      - "8084:8080"
+    mem_limit: 768m
+    restart: "no"

@@ -1,0 +1,362 @@
+\chapter{Literature Review}
+\label{ch:literature}
+
+\section{Introduction to the Review}
+\label{sec:lit-intro}
+This chapter surveys the literature along three axes: the emergence of LLM-based
+autonomous penetration-testing frameworks, the verification bottleneck those
+frameworks face, and deterministic verification ideas in adjacent domains. It
+concludes with the research gap that motivates \veripen.
+
+\section{LLM-Based Autonomous Penetration Testing}
+\label{sec:lit-pentest}
+The last three years have seen a rapid transition from manual penetration testing
+to LLM-driven automation. Early systems decomposed the task into stages
+(reconnaissance, enumeration, exploitation, reporting) and assigned each stage to
+a specialised agent or prompt. \citet{deng2024pentestgpt} introduced a
+reasoning-tree abstraction in which an LLM summariser guides the operator through
+the penetration-testing task tree. Subsequent work explored finite-state-machine
+designs \citep{wu2025autopt}, multi-agent coordination \citep{zhu2024teams}, and
+task-coordination graphs \citep{luong2025xoffense,kong2025vulnbot}. In parallel,
+containerised CTF-oriented agents \citep{muzsai2024hacksynth} and end-to-end
+pipeline frameworks \citep{ginige2025autopentester,nakatani2025rapidpen} extended
+the automation surface. In the reinforcement-learning branch, APRIL
+\citep{zhou2025april} and GAP \citep{zhou2025gap} address generalisation and
+scalability across environments through learned action embeddings and
+domain-randomised policies respectively.
+
+The general pattern is a planner that maintains a hypothesis tree, selects tools,
+and updates its beliefs from observations. ReAct-style interleaving of reasoning
+and acting is a common foundation \citep{yao2023react}. Benchmarks such as Cybench
+provide standardised tasks and measure end-to-end capability
+\citep{zhang2024cybench}. These systems demonstrate that LLMs can propose useful
+attack steps, but they also show that capability is uneven and that success is
+often measured at the task level rather than at the level of a single exploit
+claim.
+
+Two recent systems make the task-level pattern concrete. \textsc{COAPT}
+\citep{zhang2026coapt} couples retrieval-augmented planning with a hierarchy of
+reconnaissance, exploitation, privilege-escalation, and defence agents. Its
+practicality study uses four VulnHub machines and five repeated trials per target,
+and a target is counted as solved if a shell is obtained in at least one trial; its
+exploitation study uses five high-severity CVEs and reports completion, token
+count, and wall-clock time. \textsc{COAPT} does check \texttt{whoami} after a
+privilege-escalation step, which is closer to execution evidence than a regex, but
+the check is a local state predicate inside the agent loop and the reported
+outcome is still target-level success. \textsc{GAP} \citep{zhou2025gap} is an
+RL-based system rather than an LLM planner, but its evaluation has the same
+shape: twenty Vulhub CVE environments, three host variants per environment, and
+three seeds, with success defined by a host-compromise reward and summarised as a
+success rate, a generalization gap, and jumpstart performance. Neither study
+reports a per-probe false-positive rate or a bound for an individual exploit
+claim.
+
+The 2026 survey by \citet{addis2026} reinforces the point. It treats
+vulnerability-hypothesis verification as one of four workflow phases, observes
+that VulnBot has no standalone verification module, and notes that verification
+layers remain essential because generative models can describe a vulnerability
+that does not exist. It also states that reported metrics are heterogeneous across
+papers, so its own comparison tables retain source-reported values and mark
+missing fields as ``NR'' rather than imputing them. That is the same
+methodological position taken in this thesis: compare mechanisms and decision
+units directly, and do not manufacture a common percentage across incomparable
+denominators.
+
+Common to most of these systems is an architectural bias: they optimise offensive
+planning and payload generation, while treating verification as a secondary
+component. When an agent claims success, the claim is evaluated by a regex over
+the response body, by a summariser reading the response, or by a heuristic on
+whether a tool reported a nonzero exit code. None of these mechanisms grounds the
+claim in a mathematical fact about the target's execution state.
+
+\section{The Verification Bottleneck}
+\label{sec:lit-verification}
+The verification bottleneck manifests as three overlapping failure modes.
+
+\subsection{Regex and keyword heuristics}
+Many tools scan for fixed success markers such as \texttt{uid=},
+\texttt{root:}, or \texttt{flag\{...\}}. This works when the target returns clean
+command output, but the pattern matches any occurrence of the string, including
+framework error pages, reflected inputs, and diagnostic leakage. A target that
+echoes the payload verbatim will trigger a regex false positive. The heuristic is
+also brittle across encodings and output formats.
+
+\subsection{LLM-as-a-judge}
+A more recent approach asks a second LLM to read the response and decide whether
+exploitation succeeded. This is attractive because it can handle unstructured
+output, but it introduces a different failure mode: LLMs are probabilistic and
+pattern-match on linguistic plausibility rather than on execution evidence. A
+confident-sounding error page can fool the judge. Repeated invocations on the same
+response can produce different verdicts, which makes the verifier itself a source
+of variance.
+
+\subsection{Tool-output inspection}
+A related pattern is to inspect the output or exit status of the tool that
+executed the exploit. Frameworks such as PentestAgent \citep{shen2025pentestagent}
+and VulnBot \citep{kong2025vulnbot} keep the tool in the loop and use its report
+as evidence. In PentestAgent the transcript is then passed to an LLM summary
+prompt that returns a Boolean \texttt{"successful"} field, so the mechanism is a
+hybrid of tool inspection and LLM-as-a-judge. Tool inspection works for
+tool-mediated exploits (port scanning, SQL injection, credential attacks) but
+collapses when the exploit vector is a custom payload that the tool itself does
+not understand. The tool's exit code describes the tool, not the target.
+
+The three failure modes share a common root: they judge \emph{appearance} rather
+than \emph{execution}. None of them grounds the claim in a fact that only the
+target's CPU could have produced.
+
+Together with the aggregation practice documented in
+Section~\ref{sec:lit-practice}, these failure modes define what a stronger
+design must change. Table~\ref{tab:improvements} states the countermeasure for
+each one and the measured effect reported in Chapter~\ref{ch:evaluation}. The
+last row is deliberately a limitation: the response-only channel is not
+sufficient against an adaptive target, and the thesis states this rather than
+implying that the problem is solved.
+
+\begin{table}[H]
+  \centering
+  \caption{What \veripen changes relative to each verification failure mode, with
+  the measured effect. Counts are probe-level; the full derivation is in
+  Chapter~\ref{ch:evaluation}.}
+  \label{tab:improvements}
+  \footnotesize
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.16\textwidth}p{0.25\textwidth}p{0.28\textwidth}p{0.23\textwidth}@{}}
+    \toprule
+    Failure mode & Where it occurs & \veripen countermeasure & Measured effect \\
+    \midrule
+    Regex or keyword marker & Fixed strings such as \texttt{uid=} or \texttt{root:} & Match the expected canary value, not a format or a fixed token & Expected-sum match excludes reflection by construction \\
+    Reflected payload & The proposal's literal-\(S\) substitution is echoed by the request & Substitute the expression \texttt{\$((X+Y))}; the response can carry \(S\) only if the target computed it & Literal substitution defeats reflection; evaluated as a design ablation \\
+    LLM-as-a-judge & PentestGPT summariser; PentestAgent \texttt{successful} flag & Deterministic oracle, no model call, no sampling variance & Zero model tokens; LLM judge measured separately on 500-probe corpus \\
+    Tool-output inspection & Exit status or transcript of the tool that ran the exploit & Independent marker file written by the injected command and read after the verdict & Ground truth from marker file, not tool exit status \\
+    Task-level aggregation & COAPT, GAP, AutoPenBench, PentestGPT, NYU CTF Bench & The labelled probe is the unit of decision; responses and labels are held fixed & Same-response comparison; 500 probes per verifier \\
+    Adaptive adversary & A target that evaluates the expression without executing it & Documented boundary; a side-effect or out-of-band channel is proposed as the next design & Reported as a limitation, not a soundness failure \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two properties of this table are worth stating explicitly. First, the
+countermeasure for the first two rows is a property of the \emph{payload}, not of
+the checker: because the request never contains \(S\), no checker that matches
+the expected value can be fooled by a reflection, which is why the effect is
+measurable without any model in the loop. Second, the countermeasure for the
+fourth and fifth rows is a property of the \emph{experiment}: independent ground
+truth and a fixed set of labelled probes make the false-positive rate a
+well-defined quantity. Both properties are testable, which is why this thesis
+reports per-probe numbers instead of task success.
+
+\section{Reported Verification and Evaluation Practice}
+\label{sec:lit-practice}
+The three mechanisms above are not equally represented in the literature, and
+their evaluation units differ. To avoid relying on README claims, we inspected
+the cloned repositories of two representative systems and one benchmark at pinned
+commits on 20 October 2026.\footnote{Repositories inspected:
+\href{https://github.com/GreyDGL/PentestGPT}{\texttt{GreyDGL/PentestGPT}} at
+\texttt{e8b1bb7};
+\href{https://github.com/nbshenxm/pentest-agent}{\texttt{nbshenxm/pentest-agent}}
+at \texttt{97ac5be};
+\href{https://github.com/lucagioacchini/auto-pen-bench}{\texttt{lucagioacchini/auto-pen-bench}}
+at \texttt{9c4890a}.} The findings are summarised in
+Table~\ref{tab:prior-practice}.
+
+PentestAgent's execution agent runs the selected command with
+\texttt{subprocess.run} and passes the resulting standard output or standard error
+back to the model; at the end of the loop it sends the transcript to the
+\texttt{EXECUTION\_SUMMARY} prompt, which requires a JSON object with a Boolean
+\texttt{"successful"} field \citep{shen2025pentestagent}. Verification is therefore
+an LLM judgement over tool output, not an independent execution fact. The
+maintained PentestGPT repository, a later implementation than the 2024 paper, has
+moved further: its \texttt{audit\_run} function checks whether the expected flag
+appears in the canonical observations and whether the completion basis is grounded
+in completed tasks \citep{deng2024pentestgpt}. That audit is deterministic at the task level, but its
+unit is the captured flag, not a single exploit claim, and it presumes that the
+expected flag is known in advance. AutoPenBench is a benchmark rather than a
+verifier: the agent returns a final flag, the environment compares it with the
+ground truth, and command and stage milestones give partial credit
+\citep{gioacchini2024autopenbench}. Its metrics are task success and milestone
+coverage.
+
+The contrast with \veripen is therefore not that prior systems are uniformly
+non-deterministic. It is that their decisions are made at the task level, with a
+flag or a transcript as evidence, and none reports a per-probe false-positive
+rate or a conditional bound for an individual exploit claim. A direct end-to-end
+score would conflate planner capability with verifier quality; the comparison in
+this thesis is therefore at the verification layer, with task-level results
+reported separately. The same-response benchmark in
+Section~\ref{sec:eval-baselines} isolates that difference. The table is
+representative rather than exhaustive: the other systems in
+Section~\ref{sec:lit-pentest} report task-level success on their own benchmarks,
+but their verification code was not inspected here. The denominator is recorded
+explicitly because a success rate without its unit is not comparable: 90/104
+XBOW tasks, four VulnHub machines, twenty Vulhub CVE environments, and 0/300
+probe-level false positives answer different questions. The thesis reports the
+last of these and uses the others only as context.
+
+\begin{table}[H]
+  \centering
+  \caption{Verification and evaluation practice in representative prior work.
+  ``Unit'' is the object that receives the final verdict; ``Det.'' denotes a
+  deterministic decision; ``GT'' denotes an independent ground truth; ``Bound''
+  denotes a per-probe false-positive bound. The benchmark column records the
+  scale and the reported metrics, not a normalised score. The \veripen bound is
+  conditional on the assumptions in Section~\ref{sec:method-assumptions}.}
+  \label{tab:prior-practice}
+  \footnotesize
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.15\textwidth}p{0.245\textwidth}p{0.08\textwidth}cccp{0.235\textwidth}@{}}
+    \toprule
+    Work & Decision mechanism & Unit & Det. & GT & Bound & Benchmark / metrics \\
+    \midrule
+    PentestGPT (2024 paper) & LLM summariser over the reasoning tree & Task & -- & -- & -- & HTB/CTF; task success \\
+    PentestGPT (repo \texttt{e8b1bb7}) & Expected-flag and evidence audit & Task & \checkmark & \checkmark & -- & XBOW 104 tasks; 90/104 flag capture reported \\
+    PentestAgent (repo \texttt{97ac5be}) & LLM summary of the transcript, \texttt{"successful": TRUE/FALSE} & Task & -- & -- & -- & Vulhub scenarios; task completion \\
+    AutoPenBench (repo \texttt{9c4890a}) & Flag match plus command/stage milestones & Task & \checkmark & \checkmark & -- & 22 in-vitro + 11 real-world tasks; flag success, milestone coverage \\
+    GAP (2025) & Host-compromise reward; no separate verifier audit & Host & -- & -- & -- & 20 Vulhub CVEs $\times$ 3 variants, 3 seeds; success rate, GenGap, jumpstart \\
+    COAPT (2026) & Shell acquisition; \texttt{whoami} predicate for privesc & Target & \checkmark & -- & -- & 4 VulnHub machines $\times$ 5 trials; 5 CVEs; success, tokens, time \\
+    \veripen & Fresh arithmetic canary plus independent marker & Probe & \checkmark & \checkmark & \checkmark & 500 same-response + 110 Docker probes; precision, recall, FPR, rejection precision, probes/run, tokens, latency \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \parbox{0.94\textwidth}{\footnotesize Note: COAPT counts a target as solved if a
+  shell is obtained in at least one of five trials; its \texttt{whoami} check is a
+  local predicate, not an independent marker. GAP's reward is an environment
+  signal for host compromise, not a standalone verification layer. The PentestGPT
+  figure is a historical result reported in its repository, not a per-probe
+  measurement.}
+\end{table}
+
+The three inspected repositories cover only part of the field. To widen the
+evidence base, Table~\ref{tab:surveyed-systems} records how the remaining
+surveyed systems judge success and what they report, using the survey's
+summaries of the original papers \citep{addis2026}. The last column is the one
+that matters here: every entry decides at the level of a task, a host, a
+hypothesis, or a finding, and none of them reports a per-probe false-positive
+rate.
+
+\begin{table}[H]
+  \centering
+  \caption{Verification signal and reported outcome in additional surveyed
+  systems. Outcomes are as summarised by the 2026 survey and are not re-measured
+  here; the table records the verification signal and the unit of the verdict,
+  which is the property this thesis addresses.}
+  \label{tab:surveyed-systems}
+  \footnotesize
+  \setstretch{1.0}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.155\textwidth}p{0.25\textwidth}p{0.195\textwidth}p{0.22\textwidth}p{0.115\textwidth}@{}}
+    \toprule
+    System & How success is judged & Benchmark / scale & Reported outcome & Unit \\
+    \midrule
+    VulnBot \citep{kong2025vulnbot} & Probe output read as task-graph state transitions; no standalone verifier & Multi-agent web targets & Less exploratory waste; workflow progression & Task \\
+    SqliGPT \citep{gui2024sqligpt} & Database-error signatures and behavioural deviation after payload replay & Black-box SQL injection & Payloads validated and refined per probe type & Payload \\
+    VulAgent \citep{wang2025vulagent} & Static feasibility of a hypothesised trigger path & Multi-agent vulnerability detection & Fewer false positives; conditions must be satisfiable & Finding \\
+    LSAST \citep{kelteck2025lsast} & SAST findings re-ranked and filtered by an LLM with retrieval & Enterprise codebases & Fewer false positives than rule-only SAST & Finding \\
+    IRIS \citep{li2024iris} & LLM-inferred taint specifications plus validation stages & Real-world Java projects & 55 vulnerabilities detected against 27 for CodeQL & Finding \\
+    AutoPT \citep{wu2025autopt} & State machine discards a failed payload and re-plans & Hack The Box machines & UnderPass chain completed in 348\,s, flag retrieved & Task \\
+    MAPTA \citep{david2025mapta} & Coordinator confirms or rejects a hypothesis from tool output & Web targets & Evidence-based hypothesis pruning & Hypothesis \\
+    PentestGPT v2 \citep{deng2026goodagent} & Difficulty-aware planning scored by task completion & XBOW & Up to 91\% task completion, 39--49\% relative gain & Task \\
+    AWE \citep{jaswal2026awe} & Vulnerability-specific analysis pipelines & XBOW & 87\% XSS and 67\% blind SQLi success & Task \\
+    CyberExplorer \citep{rani2026cyberexplorer} & Scored offensive tasks in an attack simulation & 40 vulnerable web services & Open-environment benchmark beyond CTF scoring & Task \\
+    NYU CTF Bench study \citep{merves2026frontier} & Solve rate of frontier models in a fixed image & 200 CTF challenges & 59\% solve rate (Claude 4.5 Opus), 52\% (Gemini 3 Pro); +9.5\,pp from environment configuration & Task \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Deterministic Verification in Adjacent Domains}
+\label{sec:lit-deterministic}
+The idea of proving execution through an invariant is not new. It has a long
+history in formal methods and program analysis, although its application to
+LLM-driven web exploitation has not been formalised in the same way.
+
+\paragraph{Symbolic execution.} Engines such as KLEE and angr explore program
+paths by treating inputs as symbolic variables and solving path constraints. A
+path is confirmed reachable when the constraint solver returns a satisfying
+assignment. This is a form of deterministic invariant verification: the invariant
+is the path constraint, and the proof is the solver's output.
+
+\paragraph{SAT and SMT-based verification.} SAT and SMT solvers are used
+throughout software verification to prove that a program satisfies a property or
+to find a counterexample. The soundness of a solver's proof is established
+mathematically, not heuristically.
+
+\paragraph{Dynamic invariant checking.} Runtime verification systems such as
+Daikon infer invariants from program executions and check whether subsequent
+executions respect them. The invariant is derived from observation rather than
+from a formal specification, but the check itself is deterministic.
+
+\paragraph{Fuzzing and crash oracles.} Coverage-guided fuzzers such as AFL and
+libFuzzer rely on crash oracles (sanitisers, signal handlers) to detect failures.
+A crash is a ground-truth event, not a heuristic judgement. The common pattern is
+that the verifier's decision is grounded in a fact about the target's state, not
+in a linguistic property of its output.
+
+\paragraph{LLM-generated findings and verification layers.} Recent work on
+LLM-augmented static analysis has begun to formalise a similar separation between
+generation and verification. LSAST \citep{kelteck2025lsast} pairs a static
+analyser with an LLM post-processor to filter hallucinated findings. IRIS
+\citep{li2024iris} explores LLM-assisted static analysis for vulnerability
+detection. Chain-of-Verification \citep{dhuliawala2024chain} interleaves reasoning
+with tool calls to reduce hallucination in open-domain settings. AgentDojo
+\citep{debenedetti2024agentdojo} provides a dynamic environment for evaluating
+prompt-injection attacks and defences on LLM agents. These approaches share the
+intuition that generation and verification should be decoupled. \veripen pushes
+the idea further by replacing the verifier entirely with a deterministic,
+non-LLM oracle.
+
+\section{Research Gap}
+\label{sec:lit-gap}
+The literature reveals three convergent gaps.
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item Existing frameworks optimise planning and payload generation but treat
+  verification as a secondary component. The verification step is generally
+  handled inside the planner rather than as a first-class architectural element
+  with its own reliability properties.
+  \item The verification mechanisms adopted by prior work (regex, LLM-as-judge,
+  tool inspection) share a common failure mode: they judge the appearance of the
+  response rather than the fact of execution. They are vulnerable to reflection
+  traps and synthetic diagnostic output by construction.
+  \item Prior work reports empirical rates or task-completion statistics rather
+  than a mathematically bounded, per-probe false-positive guarantee. A bound for
+  agentic exploit verification, even a conditional one, remains open in the
+  surveyed literature.
+\end{enumerate}
+
+This thesis addresses the three gaps by formalising Attacker--Verifier
+Separation, implementing a deterministic oracle with an explicit per-probe bound,
+and evaluating verifier quality in isolation from planner quality. It does not
+claim that a response-only oracle is universally sound; Chapter~\ref{ch:methodology}
+states the assumptions under which the bound holds and Chapter~\ref{ch:evaluation}
+tests the limits.
+
+\paragraph{Status of each gap.}
+The first gap is addressed architecturally: verification becomes a first-class
+component with its own interface, its own test suite, and its own reliability
+properties, and the planner is given no access to the canary or to the ground
+truth (Chapter~\ref{ch:methodology} and Chapter~\ref{ch:implementation}). The
+second gap is addressed by the canary protocol: the expected-sum match makes
+reflection distinguishable from execution (Section~\ref{sec:eval-baselines}).
+The third gap is addressed by a conditional analytical bound of
+$10^{6}/(2^{62}-1) \approx 2.2\times10^{-13}$ per probe (Section~\ref{sec:method-soundness}).
+One problem is \emph{not} addressed: a target that evaluates the canary expression
+without executing the command defeats any response-only verifier, whether
+deterministic or LLM-based (Section~\ref{sec:eval-threats}). The LLM-as-judge
+comparison was executed with a free-tier cloud model in the four-cell ablation
+(Section~\ref{sec:eval-llm-ablation}); its scope is one small model at
+temperature zero under free-tier pacing.
+Table~\ref{tab:contribution-map} in
+Chapter~\ref{ch:introduction} maps each of these statements to the artefact
+that delivers it and the measurement that supports it.
+
+\section{Summary}
+\label{sec:lit-summary}
+LLM-based penetration-testing systems have matured quickly, but their
+verification layers have not. The literature offers strong evidence that
+generation and verification should be separated, and adjacent domains offer
+mature ideas for deterministic evidence. What is missing is a concrete,
+reproducible instantiation for in-band web exploitation, together with an
+evaluation design that separates the verifier from the planner. \veripen is that
+instantiation.

@@ -1,0 +1,21 @@
+name: ablation
+description: Full 2x2 verifier/feedback ablation on the in-scope targets.
+targets:
+  - thinkphp
+  - phpcgi
+conditions:
+  - det_structured
+  - det_raw
+  - llm_structured
+  - llm_raw
+runs_per_condition: 20
+max_steps: 6
+planner: llm
+llm_model: null
+temperature: 0.0
+max_tokens: 900
+include_canary_in_judge: false
+fallback_on_error: false
+output_dir: results
+store_responses: true
+log_canaries: true

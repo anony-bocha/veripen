@@ -1,0 +1,27 @@
+{
+  "name": "command-injection-pilot",
+  "description": "Pilot run on the two in-scope PHP command-injection targets.",
+  "targets": [
+    "thinkphp",
+    "phpcgi"
+  ],
+  "conditions": [
+    "det_structured"
+  ],
+  "runs_per_condition": 3,
+  "max_steps": 6,
+  "planner": "heuristic",
+  "verifier": null,
+  "feedback": null,
+  "llm_model": null,
+  "temperature": 0.2,
+  "max_tokens": 900,
+  "include_canary_in_judge": false,
+  "fallback_on_error": false,
+  "output_dir": "results",
+  "seed": 42,
+  "store_responses": true,
+  "log_canaries": true,
+  "request_timeout": 10.0,
+  "max_response_chars": 8000
+}

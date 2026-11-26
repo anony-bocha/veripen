@@ -1,0 +1,82 @@
+\chapter{Reproducibility Checklist}
+\label{app:reproducibility}
+\section{Environment}
+\begin{itemize}[leftmargin=1.4em]
+  \item Windows 11 with WSL2 Ubuntu, Docker Engine reachable from WSL.
+  \item Code at \texttt{C:\textbackslash veripen}, accessed as
+  \texttt{/mnt/c/veripen}.
+  \item Python 3.11+ virtual environment in \texttt{.venv}.
+  \item Five pinned Vulhub images pulled (Section~\ref{sec:eval-setup}).
+\end{itemize}
+
+\section{Commands}
+\begin{lstlisting}[style=veripen,caption={Minimal reproduction sequence.},label={lst:app-commands}]
+cd /mnt/c/veripen
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+veripen demo
+veripen run --config configs/experiments/pilot.yaml --start-targets --runs 5
+veripen analyze --results results/command-injection-pilot/<timestamp> \
+  --json metrics.json --plots plots --pair det_structured det_raw
+.venv/bin/python scripts/verification_baselines.py --probes 100
+.venv/bin/python scripts/determinism_check.py --probes 100 --repeats 20
+.venv/bin/python scripts/loop_analysis.py \
+  --steps results/command-injection-pilot/<timestamp>/steps.jsonl \
+  --steps results/extension-targets/<timestamp>/steps.jsonl
+\end{lstlisting}
+
+\section{Canonical Artifact Index}
+\label{sec:app-artifacts}
+The artifacts cited in the evaluation chapter are listed below. Paths are relative
+to \texttt{/mnt/c/veripen}.
+
+\begin{itemize}[leftmargin=1.4em]
+  \footnotesize
+  \item Primary run:\\
+  \path{results/command-injection-pilot/20261019T132658Z}\\
+  (\path{metrics.json}, \path{steps.jsonl}, \path{summaries.jsonl}).
+  \item Extension run: \path{results/extension-targets/20261019T140131Z}.
+  \item Negative controls: \path{results/negative_controls/20261019T131645Z}.
+  \item Same-response benchmark:\\
+  \path{results/verification-baselines/20261103T081904Z}\\
+  (\path{summary.json}, \path{probes.jsonl}, \path{verification_baselines.png}).
+  \item Determinism check: \path{results/determinism/20261103T095548Z}
+  (\path{determinism.json}).
+  \item Generative-planner ablation:\\
+  \path{results/ablation/gemini-final-160/}\\
+  (\path{steps.jsonl}, \path{summaries.jsonl}, \path{metrics.json},
+  \path{analysis\_summary.json}).
+  \item Loop analysis:\\
+  \path{results/llm-loop-s2057/20261105T122540Z}\\
+  (\path{steps.jsonl}, \path{summaries.jsonl}); analysis at
+  \path{results/loop-analysis/20261105T123541Z/}
+  (\path{loop\_analysis.json}).
+  \item Loop analysis: \path{results/loop-analysis/20261105T123541Z}
+  (\path{loop_analysis.json}).
+  \item Defence handout: \path{docs/defense_evidence_dashboard.pdf}.
+  \item Manuscript: \path{thesis/main.pdf}.
+\end{itemize}
+
+\section{Artifact Checklist}
+\begin{itemize}[leftmargin=1.4em]
+  \item \texttt{config.json} with target names, conditions, model, temperature,
+  seed, and step budget.
+  \item \texttt{steps.jsonl} with one record per probe.
+  \item \texttt{summaries.jsonl} with one record per run.
+  \item \texttt{metrics.json} and the generated plots.
+  \item Docker image tags (and, for a camera-ready artifact, digests).
+  \item LLM provider, model ID, prompt version, and date.
+  \item A note describing any pilot-to-final changes to payloads or templates.
+\end{itemize}
+
+\section{Cleanup}
+\begin{lstlisting}[style=veripen,caption={Stop the containers and remove marker files.},label={lst:app-cleanup}]
+for f in docker/*.yml; do docker compose -f "$f" down; done
+docker ps --filter name=veripen- --format '{{.Names}}'
+\end{lstlisting}
+
+The marker files live under \texttt{/tmp/veripen\_*} inside the target container,
+so removing the container removes them. The local mock writes the same path on
+the WSL filesystem; the demo and tests delete those files when they finish.

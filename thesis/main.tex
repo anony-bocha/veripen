@@ -1,0 +1,252 @@
+% =============================================================================
+% VeriPen MSc Thesis
+% Yonatan Semate
+% Ethiopian Defence University, MSc Cyber Security
+% =============================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[a4paper,left=1.35in,right=1.0in,top=1.0in,bottom=1.0in]{geometry}
+\usepackage{setspace}
+\usepackage{microtype}
+\usepackage{xspace}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage[plainpages=false]{hyperref}
+\usepackage{cleveref}
+\usepackage{natbib}
+\usepackage{url}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue,
+  pdftitle={VeriPen: Deterministic Exploit Verification for LLM-Based Autonomous Penetration Testing Agents},
+  pdfauthor={Yonatan Semate}
+}
+
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
+
+\lstdefinestyle{veripen}{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  keywordstyle=\color{blue!60!black},
+  commentstyle=\color{green!40!black},
+  stringstyle=\color{red!50!black},
+  showstringspaces=false,
+  columns=fullflexible
+}
+
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\Large}
+  {\chaptertitlename\ \thechapter}{16pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{30pt}
+
+\newcommand{\veripen}{\textsc{VeriPen}\xspace}
+\newcommand{\agentred}{Agent Red\xspace}
+\newcommand{\agentblue}{Agent Blue\xspace}
+
+\begin{document}
+
+% ---------------------------------------------------------------------------
+% Title page
+% ---------------------------------------------------------------------------
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{0.4cm}
+  \includegraphics[width=0.13\textwidth]{logo.jpg}\\[0.3cm]
+  {\Large \textbf{ETHIOPIAN DEFENCE UNIVERSITY}\par}
+  \vspace{0.2cm}
+  {\large College of Engineering\par}
+  {\large Department of Computer Science and Engineering\par}
+  \vspace{1.2cm}
+  {\Large \textbf{VERIPEN: DETERMINISTIC EXPLOIT VERIFICATION FOR\\[0.2cm]
+  LLM-BASED AUTONOMOUS PENETRATION TESTING AGENTS}\par}
+  \vspace{1.0cm}
+  {\large A thesis submitted in partial fulfilment of the requirements for the degree of\par}
+  \vspace{0.3cm}
+  {\large Master of Science in Cyber Security\par}
+  \vspace{1.0cm}
+  {\large \textbf{Yonatan Semate}\par}
+  \vspace{0.3cm}
+  {\large Student ID: \rule{4cm}{0.4pt}\par}
+  \vspace{0.4cm}
+  {\large Supervisor: Gebremichael Girmay (Ph.D.)\par}
+  \vspace{1.2cm}
+  {\large November 2026\par}
+  \vfill
+  {\small Bishoftu, Ethiopia\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+% ---------------------------------------------------------------------------
+% Front matter
+% ---------------------------------------------------------------------------
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+I declare that this thesis is my own work and that it has not been submitted for
+a degree at this or any other university. All sources used have been
+acknowledged. The implementation and experiments described here were conducted
+in isolated, locally hosted environments; no production system or third-party
+infrastructure was targeted.
+
+\vspace{1.5cm}
+\noindent\begin{tabular}{@{}ll}
+  Name: & Yonatan Semate \\[0.6cm]
+  Signature: & \rule{6cm}{0.4pt} \\[0.6cm]
+  Date: & \rule{6cm}{0.4pt}
+\end{tabular}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Autonomous penetration-testing agents built on LLMs can plan and execute
+attacks, but they cannot reliably decide whether an exploit succeeded. Existing
+verifiers judge the \emph{appearance} of success (regexes, status codes, a
+second LLM) and are fooled by reflection traps and error pages. This thesis
+presents \veripen, a framework that separates exploit generation from
+verification. A generative planner (\agentred) emits structured claims
+containing an arithmetic expression \texttt{\$((X+Y))}; a non-generative oracle
+(\agentblue) substitutes the expression into the payload and scans the response
+for the computed sum. A non-executing target cannot echo a sum it never
+received, so reflection is distinguishable from execution.
+
+Experiments use pinned Vulhub targets (ThinkPHP, PHP-CGI, Struts2,
+Elasticsearch) with independent marker-file ground truth. The deterministic
+oracle verified 80/80 primary and 20/20 extension probes with 0/310 false
+positives on non-executing traps. A same-response benchmark shows
+literal-sum, 19-digit, keyword, and HTTP-status verifiers accepted 100--200 of
+the same 300 negatives, while \veripen accepted none. A four-cell ablation
+(deterministic vs LLM judge $\times$ structured vs raw feedback) executed 160
+runs with Gemini 3.1 Flash-Lite at temperature zero, verifying 159/159 labelled
+probes; no negative probes exist in these cells so FPR is undefined rather
+than zero.
+
+The contribution is a reproducible, formally scoped verification pattern with
+a per-probe false-positive bound of $2.2\times10^{-13}$, an open
+implementation, and an evaluation protocol that isolates verifier quality
+from planner quality.
+
+\noindent\textbf{Keywords:} autonomous penetration testing, LLM agents,
+exploitation hallucination, deterministic verification, attacker--verifier
+separation, canary invariants, agentic cybersecurity, soundness.
+
+\noindent\textbf{Keywords:} autonomous penetration testing, LLM agents,
+exploitation hallucination, deterministic verification, attacker--verifier
+separation, canary invariants, agentic cybersecurity, soundness.
+
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+I thank my supervisor, Gebremichael Girmay (Ph.D.), for guidance on the scope and
+methodology of this work, and the Department of Cyber Security at the Ethiopian
+Defence University for the academic environment in which it was conducted. I also
+thank the maintainers of Vulhub, whose reproducible vulnerable applications made
+the controlled experiments possible.
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+{\footnotesize
+\begin{longtable}{@{}p{0.26\textwidth}p{0.66\textwidth}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endhead
+Agent Blue & Deterministic verification oracle (no LLM) \\
+Agent Red & Generative planner component \\
+API & Application Programming Interface \\
+BACKTRACK\_BRANCH & Directive: prune the current branch and move on \\
+CANARY\_ABSENT & Verdict: no canary in the response \\
+CANARY\_ECHO\_ONLY & Verdict: payload reflected, not executed \\
+ERROR & Verdict: probe or judge call failed \\
+RETRY & Recommended action: re-verify the same probe \\
+CoT & Chain-of-Thought \\
+CSPRNG & Cryptographically Secure Pseudorandom Number Generator \\
+CTF & Capture the Flag \\
+FN & False Negative \\
+FP & False Positive \\
+FPR & False-Positive Rate \\
+GLMM & Generalised Linear Mixed Model \\
+HTTP & Hypertext Transfer Protocol \\
+JSONL & JSON Lines \\
+LLM & Large Language Model \\
+MCP & Model Context Protocol \\
+MUTATE\_ENCODING & Directive: retry with a different encoding \\
+OGNL & Object-Graph Navigation Language \\
+OOB & Out-of-Band \\
+RCE & Remote Code Execution \\
+ReAct & Reason + Act prompting pattern \\
+RQ & Research Question \\
+SAST & Static Application Security Testing \\
+SMT & Satisfiability Modulo Theories \\
+SQL & Structured Query Language \\
+TPR & True-Positive Rate \\
+VERIFIED & Verdict: expected canary found, execution confirmed \\
+VeriPen & Deterministic exploit-verification framework (this thesis) \\
+WSL & Windows Subsystem for Linux \\
+XSS & Cross-Site Scripting \\
+\bottomrule
+\end{longtable}
+}
+
+\tableofcontents
+\listoftables
+\listoffigures
+
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ---------------------------------------------------------------------------
+% Chapters
+% ---------------------------------------------------------------------------
+\input{chapters/01_introduction}
+\input{chapters/02_literature}
+\input{chapters/03_methodology}
+\input{chapters/04_implementation}
+\input{chapters/05_evaluation}
+\input{chapters/06_conclusion}
+
+% ---------------------------------------------------------------------------
+% Appendices
+% ---------------------------------------------------------------------------
+\appendix
+\input{appendices/a_schema}
+\input{appendices/b_diagnostic}
+\input{appendices/c_reproducibility}
+\input{appendices/d_evidence_dashboard}
+\input{appendices/e_proposal_compliance}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
