@@ -22,7 +22,8 @@ planner's skill.
 | Claim schema | `core/schemas.py` | `ExploitClaim`, `TargetSpec`, `Canary`, `OracleResult`, `Feedback` |
 | Canary engine | `core/nonces.py` | CSPRNG nonces, arithmetic expression, rendering, leak guard |
 | HTTP probe | `core/http.py` | POST/raw body, query, header, JSON, URL-path dispatch; `curl` backend for header and URL-path probes |
-| Deterministic oracle | `oracles/canary.py` | Prepare, send, scan, classify, ground-truth check |
+| Deterministic oracle | `oracles/canary.py` | Generate canary, prepare payload, send probe, scan response, classify verdict |
+| Ground-truth checker | `oracles/base.py` + `benchmarks/harness.py` | Independently inspect the target-side marker after the verifier decision |
 | LLM judge baseline | `oracles/llm_judge.py` | Same probe, LLM verdict, for the ablation |
 | Heuristic planner | `agents/heuristic.py` | Offline baseline and test fixture |
 | LLM planner | `agents/llm.py` | Agent Red via `litellm` |

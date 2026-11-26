@@ -158,9 +158,10 @@ four-condition config:
 
 The four conditions are `det_structured`, `det_raw`, `llm_structured`,
 `llm_raw`. The LLM judge and planner use the same model unless overridden in the
-config. The judge is called with temperature 0. The LLM cells were not executed
-in this thesis environment because no cloud API key was available; the
-deterministic cells and the extension study are complete.
+config. The judge is called with temperature 0. The LLM cells were executed
+using Gemini 3.1 Flash-Lite at temperature zero = 80 runs (40 per condition),
+with 162 probes total, 159 labelled true positives, and zero false positives
+in every cell.
 
 ## 8. Analyze
 

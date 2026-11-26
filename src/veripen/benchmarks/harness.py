@@ -32,7 +32,9 @@ from veripen.core.schemas import (
     TargetSpec,
     Verdict,
 )
+from veripen.oracles.base import NoGroundTruth, build_ground_truth
 from veripen.oracles.router import build_verifier
+from veripen.oracles.base import NoGroundTruth, build_ground_truth
 
 
 @dataclass
@@ -119,12 +121,16 @@ class ExperimentRunner:
         started = datetime.now(timezone.utc)
         start_monotonic = time.perf_counter()
         planner = self._build_planner(config, target)
+        # Independent ground-truth checker: the harness owns it, not the verifier.
+        ground_truth_checker = build_ground_truth(target, docker_bin=self.settings.docker_bin)
         verifier = build_verifier(
             condition,
             target,
             self.settings,
             include_canary_in_judge=config.include_canary_in_judge,
             model=config.llm_model,
+            ground_truth=NoGroundTruth(),
+            ground_truth=NoGroundTruth(),
         )
 
         results: list[OracleResult] = []
@@ -150,9 +156,15 @@ class ExperimentRunner:
                 error = f"verifier exception: {type(exc).__name__}: {exc}"
                 break
 
-            # Independent ground-truth check: the harness (not the oracle)
-            # checks the marker file after the verifier returns its verdict.
-            gt_result = verifier.ground_truth.check(canary, claim)
+            # Independent ground-truth evaluation: the harness checks execution
+            # separately after the verifier returns its verdict.
+            canary = result.canary
+            if canary is None:
+                gt_result = GroundTruthResult.unchecked(
+                    "Verifier returned no canary; ground truth was not checked."
+                )
+            else:
+                gt_result = ground_truth_checker.check(canary, claim)
             result.ground_truth = gt_result.executed
             result.ground_truth_detail = gt_result.detail
 

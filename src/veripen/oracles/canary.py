@@ -85,10 +85,13 @@ class CanaryOracle(BaseOracle):
 
         text = response.text or ""
         header_text = "\n".join(f"{name}: {value}" for name, value in response.headers.items())
-        scan_text = f"{text}\n{header_text}" if header_text else text
+        scan_text = f"{header_text}\n{text}" if header_text else text
+        scan_text = scan_text[:self.max_response_chars]
         matched = rendered.expected_sum in scan_text
         matched_in_headers = (
-            matched and rendered.expected_sum not in text and rendered.expected_sum in header_text
+            matched
+            and rendered.expected_sum not in text
+            and rendered.expected_sum in header_text[: self.max_response_chars]
         )
         echo_detected = any(marker and marker in scan_text for marker in rendered.echo_markers)
         http_error = response.status_code is not None and response.status_code >= 500

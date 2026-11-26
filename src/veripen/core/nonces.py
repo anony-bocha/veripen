@@ -19,13 +19,14 @@ from veripen.core.schemas import (
     VulnerabilityType,
 )
 
-# 62 bits keeps X, Y, and X+Y inside signed 64-bit arithmetic, which is what
-# POSIX shells, PHP, OGNL, and Groovy use in the target images.  A 64-bit sum can
-# exceed 2**63-1 and wrap to a negative number, breaking the canary on real
-# command-injection sinks.  At 62 bits the sum is always 19 decimal digits.
-# Because both nonces are sampled from the upper half of the 62-bit range,
-# the triangular sum distribution peaks at 2**62 with probability 2**-61,
-# giving a per-probe false-positive bound of L * 2**-61 (~4.3e-13 for L=10^6).
+# Because both nonces are sampled independently and uniformly from the
+# upper half of the N-bit range, their sum follows a triangular distribution.
+# Let n = 2**(N-1). The maximum point probability is 1/n = 2**-(N-1),
+# attained at the middle of the sum support:
+#     S_mode = 3 * 2**(N-1) - 1
+# For N=62, the maximum point probability is 2**-61.
+# By a union bound, the per-probe accidental-match probability is at most
+# L * 2**-61, approximately 4.34e-13 for L=10**6 candidate positions.
 DEFAULT_BIT_LENGTH = 62
 DEFAULT_MARKER_BYTES = 8
 

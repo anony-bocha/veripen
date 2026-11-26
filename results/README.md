@@ -11,6 +11,7 @@ below; older exploratory runs are kept for provenance but are not cited.
 |---|---|---|
 | `command-injection-pilot/20261019T132658Z/` | Primary deterministic ablation on ThinkPHP 5.0.23 and PHP-CGI 5.4.1, 20 runs per target and condition | 80 probes, 80 TP, precision/recall 1.0, 0 tokens, ~0.42 s/run |
 | `extension-targets/20261019T140131Z/` | Extension study: S2-045, Elasticsearch 1.4.2, S2-057, 10 runs each | 20 TP + 10 TN, 0 FP/FN; S2-057 negative case |
+| `ablation/gemini-final-160/` | Four-condition generative-planner ablation using Gemini 3.1 Flash-Lite, temperature 0 | 160 runs, 162 probes, 159 labelled TP, 0 probe-level FP/FN, 3 unlabelled infrastructure probes |
 | `negative_controls/20261019T131645Z/` | Local stress test, 100 probes per block | mock 100/100; reflect/truncate/error 0 verified; evaluate 100/100 false positives (adaptive limitation) |
 | `verification-baselines/20261020T062139Z/` | Same-response verifier comparison, 5 blocks x 100 probes x 2 payload modes | VeriPen 100/100 recall and 0/300 non-adaptive FP; literal-sum, 19-digit, and HTTP-2xx baselines 200/300 FP; keyword 0/100 recall and 100/300 FP; evaluate 100/100 for the sum-reading verifiers (keyword 0/100 with zero recall) |
 
@@ -36,6 +37,13 @@ Kept only as provenance; do not cite.
   aggregated by `(target, condition)`.
 - `plots/` — generated figures; the two embedded in the manuscript are also
   copied to `thesis/figures/`.
+
+### Geminal ablation note
+
+The `gemini-final-160/` ablation contains no labelled negative probes. Its
+false-positive rate is therefore **undefined**, not zero. The three unlabelled
+probes are documented infrastructure events and are excluded from the labelled
+confusion matrix.
 
 `verification-baselines/` directories are produced by
 `scripts/verification_baselines.py`. They contain `summary.json`,

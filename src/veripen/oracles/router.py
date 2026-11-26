@@ -41,7 +41,7 @@ def build_verifier(
     settings = settings or get_settings()
     spec = ConditionSpec.parse(condition)
     probe = build_probe(target, settings)
-    gt = ground_truth or build_ground_truth(target, docker_bin=settings.docker_bin)
+    gt = ground_truth or NoGroundTruth()
 
     if spec.verifier.value == "deterministic":
         return CanaryOracle(

@@ -22,7 +22,8 @@ around a chat-completions API.
     \texttt{core/schemas.py} & Pydantic contracts: claim, target, canary, result, feedback, run records \\
     \texttt{core/nonces.py} & CSPRNG nonces, expression rendering, leak guard \\
     \texttt{core/http.py} & Request construction and HTTP probing \\
-    \texttt{oracles/canary.py} & Deterministic verification, verdict classification, ground-truth hook \\
+    \texttt{oracles/canary.py} & Deterministic canary generation, response scanning, verdict classification \\
+    \texttt{benchmarks/harness.py} & Independent ground-truth evaluation, experiment orchestration, JSONL recording \\
     \texttt{oracles/llm\_judge.py} & LLM-as-judge baseline for the ablation \\
     \texttt{agents/heuristic.py} & Offline planner and test fixture \\
     \texttt{agents/llm.py} & Agent Red through \texttt{litellm} \\

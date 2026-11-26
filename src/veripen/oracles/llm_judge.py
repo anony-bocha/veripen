@@ -269,7 +269,6 @@ class LLMJudgeVerifier(CanaryOracle):
         verified = str(parsed["verdict"]).upper() == "VERIFIED"
         confidence = parsed.get("confidence")
         reason = str(parsed.get("reason", ""))
-        ground_truth = self.ground_truth.check(canary, claim)
 
         return OracleResult(
             verdict=Verdict.VERIFIED if verified else Verdict.CANARY_ABSENT,
@@ -288,8 +287,8 @@ class LLMJudgeVerifier(CanaryOracle):
             # leak deterministic oracle signals into the LLM-judge arm.
             matched_sum=False,
             echo_detected=False,
-            ground_truth=ground_truth.executed,
-            ground_truth_detail=ground_truth.detail,
+            ground_truth=None,
+            ground_truth_detail=None,
             raw_observation=f"LLM judge: {reason} (confidence={confidence})",
             response_excerpt=(response.text or "")[:600],
             metadata={

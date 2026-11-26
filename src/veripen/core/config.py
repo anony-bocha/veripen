@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     request_timeout: float = 10.0
     max_response_chars: int = 8000
     follow_redirects: bool = True
-    verify_tls: bool = False
+    verify_tls: bool = True
 
     # Paths
     data_dir: Path = Path("data")

@@ -75,8 +75,10 @@ def compute_metrics(steps: Iterable[dict[str, Any]]) -> dict[str, Any]:
             run_gt_success += 1
         if run_verified_any:
             run_oracle_success += 1
-        run_false_positive += run_fp
-        run_false_negative += run_fn
+        if run_fp > 0:
+            run_false_positive += 1
+        if run_fn > 0:
+            run_false_negative += 1
         run_steps.append(len(run_steps_list))
 
     return {

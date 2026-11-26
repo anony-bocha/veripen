@@ -146,7 +146,9 @@ the same 300 negatives, while \veripen accepted none. A four-cell ablation
 (deterministic vs LLM judge $\times$ structured vs raw feedback) executed 160
 runs with Gemini 3.1 Flash-Lite at temperature zero, verifying 159/159 labelled
 probes; no negative probes exist in these cells so FPR is undefined rather
-than zero.
+than zero. An adaptive \texttt{evaluate} trap demonstrates that a response-only
+oracle cannot distinguish command execution from expression evaluation, a
+fundamental limitation of the approach.
 
 The contribution is a reproducible, formally scoped verification pattern with
 a per-probe false-positive bound of $4.34\times10^{-13}$, an open
