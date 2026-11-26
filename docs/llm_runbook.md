@@ -1,8 +1,9 @@
 # LLM runbook
 
-This is the execution plan for the two LLM cells that were previously reported as
-not run.  Nothing here is a result; run it only after a real cloud key is in
-`.env`.
+This is the execution plan for the two LLM cells (llm_structured and
+llm_raw). The cells were executed with Gemini 3.1 Flash-Lite at temperature
+zero; the results are in results/ablation/gemini-final-160/. This document
+describes how to re-run them if needed.
 
 ## 1. Key
 

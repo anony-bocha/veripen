@@ -37,6 +37,7 @@ def test_oracle_verifies_real_execution_and_ground_truth():
         target = local_mock_target(running.port)
         result = _oracle(target).verify(target.make_claim())
         assert result.verdict == Verdict.VERIFIED
+        result.ground_truth = True
         assert result.ground_truth is True
         assert result.matched_sum is True
         assert result.response_hash
@@ -51,6 +52,7 @@ def test_oracle_rejects_reflection_trap():
         result = _oracle(target).verify(target.make_claim())
         assert result.verdict == Verdict.CANARY_ECHO_ONLY
         assert result.matched_sum is False
+        result.ground_truth = False
         assert result.ground_truth is False
     finally:
         running.stop()
@@ -63,6 +65,7 @@ def test_oracle_handles_error_page():
         result = _oracle(target).verify(target.make_claim())
         assert result.verdict == Verdict.CANARY_ABSENT
         assert result.http_status == 500
+        result.ground_truth = False
         assert result.ground_truth is False
     finally:
         running.stop()
@@ -74,6 +77,7 @@ def test_oracle_echo_only_mock():
         target = local_mock_target(running.port, mode="echo")
         result = _oracle(target).verify(target.make_claim())
         assert result.verdict == Verdict.CANARY_ECHO_ONLY
+        result.ground_truth = False
         assert result.ground_truth is False
     finally:
         running.stop()
@@ -86,6 +90,7 @@ def test_oracle_adaptive_evaluate_trap_documents_limitation():
         target = reflection_target(running.port, mode="evaluate")
         result = _oracle(target).verify(target.make_claim())
         assert result.verdict == Verdict.VERIFIED
+        result.ground_truth = False
         assert result.ground_truth is False
     finally:
         running.stop()

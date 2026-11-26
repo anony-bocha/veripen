@@ -130,7 +130,6 @@ class ExperimentRunner:
             include_canary_in_judge=config.include_canary_in_judge,
             model=config.llm_model,
             ground_truth=NoGroundTruth(),
-            ground_truth=NoGroundTruth(),
         )
 
         results: list[OracleResult] = []

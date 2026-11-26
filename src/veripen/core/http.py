@@ -192,6 +192,8 @@ class HttpProbe:
 
         elapsed_ms = (time.perf_counter() - start) * 1000.0
         raw = completed.stdout or b""
+        # Enforce response size limit on curl output too
+        raw = raw[: self.max_response_bytes]
         status_code: int | None = None
         headers: dict[str, str] = {}
         body = raw
