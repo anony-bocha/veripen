@@ -178,7 +178,7 @@ probability satisfies
 
 For $N=62$ and a conservative $L = 10^6$ bytes,
 \[
-  \Pr(V \mid F) \;\le\; 10^6 \cdot 2^{-62} \;\approx\; 2.2 \times 10^{-13}.
+  \Pr(V \mid F) \;\le\; 10^6 \cdot 2^{-61} \;\approx\; 4.34 \times 10^{-13}.
 \]
 This is a per-probe bound, not a family-wise bound. It is conditional on
 Assumption~\ref{ass:a2}: a target that evaluates the arithmetic expression
@@ -190,9 +190,10 @@ hiding it.
 The proposal's bound $(L-D_S+1)/(2^N-1)$ is a position-counting variant. The
 union bound in \cref{eq:soundness} is used here because it is easier to defend and
 does not depend on overlap corrections. Because $S=X+Y$ is triangular rather than
-uniform, using $1/(2^N-1)$ would understate the maximum point probability
-($2^{-N}$ rather than $\approx 2^{-(N+1)}$); the bound above uses the correct
-maximum.
+uniform (both nonces are sampled from the upper half of the 62-bit range), using
+$1/(2^N-1)$ would understate the maximum point probability ($2^{-N}$ rather than
+$2^{-(N+1)}$); the bound above uses the correct maximum point probability
+$2^{-61}$ at $S=2^N$.
 
 \section{Recall and Rejection Precision}
 \label{sec:method-recall}

@@ -3,7 +3,7 @@ services:
     image: vulhub/elasticsearch:1.4.2
     container_name: veripen-elasticsearch
     ports:
-      - "8085:9200"
+      - "127.0.0.1:8085:9200"
     environment:
       ES_JAVA_OPTS: "-Xms256m -Xmx512m"
     mem_limit: 1024m

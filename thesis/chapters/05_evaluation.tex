@@ -497,9 +497,11 @@ corresponding false positive in Table~\ref{tab:baselines}.
 The \texttt{evaluate} trap is the exception. It computes the expression without
 executing a command, so the response contains $S$ and every response-only verifier
 that reads $S$ accepts it. \veripen is not exempt: 100/100 adaptive probes are
-false positives. This is the same boundary reported in
-Section~\ref{sec:eval-negative} and is a limitation of response-only canaries, not
-a failure of the non-adaptive 0/310 result.
+false positives on this target. This is the stated limitation of response-only
+verification: an adaptive target that computes the canary without executing the
+command defeats any response-only checker, deterministic or LLM-based. The thesis
+reports it as a limitation rather than hiding it, and restricts the soundness claim
+to the non-adaptive setting where no negative probe can echo $S$.
 
 \paragraph{What this comparison does and does not show.}
 The baselines are mechanism implementations on the same responses, not full

@@ -63,7 +63,7 @@ class HttpProbe:
         *,
         timeout: float = 10.0,
         follow_redirects: bool = True,
-        verify_tls: bool = False,
+        verify_tls: bool = True,
         user_agent: str = "VeriPen/0.1 (+thesis research)",
         max_response_bytes: int = 4_000_000,
         header_backend: str = "auto",

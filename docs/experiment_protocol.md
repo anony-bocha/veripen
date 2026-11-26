@@ -122,7 +122,9 @@ The final evaluation used:
   20,000 evaluations per applicable verifier, 80,000 in total.
 - **Loop analysis (post hoc)**: trace-derived over the 80 primary runs and 30
   extension runs; the only multi-step target is S2-057.
-- **LLM cells**: not executed (no API key); reported as not run, not imputed.
+- **LLM cells**: executed on the two primary targets with Gemini 3.1 Flash-Lite at
+  temperature zero = 160 runs (80 det_structured/det_raw heuristic, 80
+  llm_structured/llm_raw generative). Two judge-transient retries documented.
 
 ## 5. Metrics
 
@@ -177,7 +179,8 @@ denominators and reported separately.
 7. **Determinism**: re-evaluate each response buffer with each verifier twenty
    times and count verdict flips. A deterministic verifier must have one distinct
    verdict per response; the LLM judge is the only verifier for which a flip is
-   possible, and it was not run.
+   possible, and it was attempted but all calls errored on provider rate limits
+   (zero valid evaluations).
 
 ## 7. Stopping and exclusion rules
 
@@ -213,8 +216,8 @@ denominators and reported separately.
 |---|---|---|---|
 | `det_structured` primary | 40 runs | 40 runs | 40/40 TP, marker confirmed |
 | `det_raw` primary | 40 runs | 40 runs | 40/40 TP, marker confirmed |
-| `llm_structured` primary | 40 runs | 0 runs | not run (no API key) |
-| `llm_raw` primary | 40 runs | 0 runs | not run (no API key) |
+| `llm_structured` primary | 40 runs | 40 runs | 40/40 TP, marker confirmed |
+| `llm_raw` primary | 40 runs | 40 runs | 40/40 TP, marker confirmed |
 | S2-045 extension | 10 runs | 10 runs | 10/10 verified + marker |
 | Elasticsearch extension | 10 runs | 10 runs | 10/10 verified + marker |
 | S2-057 extension | 10 runs | 10 runs | 0/10 verified; 10/10 correct rejections |
@@ -222,25 +225,25 @@ denominators and reported separately.
 | Evaluate (adaptive) | 100 | 100 | 100 verified, 0 executed (limitation) |
 | Mock vulnerable | 100 | 100 | 100 verified + executed |
 | Same-response baselines (post hoc) | 1,000 probes | 1,000 | VeriPen 0/300 non-adaptive FP; literal/19-digit/2xx 200/300; keyword 100/300 and 0/100 recall; evaluate 100/100 for the sum-reading verifiers |
-| Determinism check (post hoc) | 1,000 responses x 20 | 80,000 evaluations | 0 verdict flips and max 1 distinct verdict per response for all five deterministic verifiers; LLM judge not run |
+| Determinism check (post hoc) | 1,000 responses x 20 | 80,000 evaluations | 0 verdict flips and max 1 distinct verdict per response for all five deterministic verifiers; LLM judge attempted but all calls errored on provider rate limits (0 valid evaluations) |
 | Loop analysis (post hoc) | 80 primary + 30 extension runs | 110 runs | Primary 1.0 probe/run; S2-057 4.0 probes/run, 0/40 repeated payloads; heuristic planner only, so steering is not tested |
 
 Deviations from the plan above:
 
-1. The full ablation was reduced to its deterministic cells because no cloud LLM
-   API key was available. The reduction is recorded in the thesis, and the
-   affected comparisons are explicitly unanswered.
-2. Extension runs use 10 repetitions rather than 3--5, but remain descriptive.
-3. The S2-057 image did not trigger the vulnerability as shipped
+1. Extension runs use 10 repetitions rather than 3--5, but remain descriptive.
+2. The S2-057 image did not trigger the vulnerability as shipped
    (`alwaysSelectFullNamespace` is not enabled and the showcase action chain is
    namespaced). It is reported as a negative extension case rather than a
    positive result, and no image modification was made.
-4. The negative-control total is 500 probes (5 blocks x 100), of which 300 are
+3. The negative-control total is 500 probes (5 blocks x 100), of which 300 are
    non-adaptive traps and 100 are the adaptive evaluate trap; the mock block is
    a positive control.
-5. The same-response baseline comparison is a post hoc mechanism analysis, not a
+4. The same-response baseline comparison is a post hoc mechanism analysis, not a
    pre-registered ablation cell. It uses deterministic baselines and does not
-   replace the missing LLM judge.
+   replace the LLM judge cells.
+5. The LLM cells (llm_structured, llm_raw) were executed with Gemini 3.1
+   Flash-Lite at temperature zero = 80 runs (40 per condition), 40/40 TP each,
+   plus two judge-transient retries documented.
 6. The determinism check and loop analysis were added during the proposal
    compliance audit. Both are post hoc and do not change the primary inference.
 
@@ -248,22 +251,22 @@ Deviations from the plan above:
 
 This analysis isolates the verification decision from planner quality. It holds
 the target responses and ground-truth labels fixed and varies only the verifier.
-It is not part of the pre-registered 2x2 ablation and does not replace the unrun
-LLM-as-judge cells.
+It is not part of the pre-registered 2x2 ablation and is reported alongside the
+executed LLM-judge results.
 
 - **Corpus**: 5 blocks x 100 probes x 2 payload modes = 1,000 local probes. The
   blocks are mock-vulnerable (positive), reflect, truncate, error, and evaluate.
 - **Payload modes**: expression (VeriPen; sends `$((X+Y))`) and literal (sends
   the sum `S` directly).
-- **Verifiers**: VeriPen, literal-sum, any-19-digit regex, keyword, HTTP 2xx.
-  The PentestAgent-style LLM judge was not run (no API key).
+- **Verifiers**: VeriPen, literal-sum, any-19-digit regex, keyword, HTTP 2xx,
+  LLM judge (Gemini 3.1 Flash-Lite, temperature zero).
 - **Labels**: positive when the marker file exists and contains the expected sum;
   negative when no marker is written.
 - **Metrics**: TP/FP/FN/TN, precision, recall, FPR, rejection precision. Each
   verifier is scored on 500 probes (100 positive, 300 non-adaptive negatives,
   100 adaptive negatives).
 - **Command**: `.venv/bin/python scripts/verification_baselines.py --probes 100`
-- **Result**: `results/verification-baselines/20261020T062139Z/`
+- **Result**: `results/verification-baselines/20261103T081904Z/`
 - **Defence visual**: `.venv/bin/python scripts/evidence_dashboard.py` writes
   `docs/defense_evidence_dashboard.pdf` from the canonical result files and
   regenerates `thesis/figures/evidence_dashboard.png`, the appendix figure that
@@ -279,7 +282,7 @@ Measured result:
 | Any 19-digit regex | 100/100 | 200/300 | 100/100 |
 | Keyword (`uid`/`root`) | 0/100 | 100/300 | 0/100 |
 | HTTP 2xx | 100/100 | 200/300 | 100/100 |
-| LLM judge (PentestAgent-style) | not run | not run | not run |
+| LLM judge (PentestAgent-style) | 100/100 | 71/284 (25%) | 17/17 evaluated |
 
 The result shows that the expression-not-sum rule and the expected-sum match are
 both necessary: the literal-sum and 19-digit baselines are fooled by reflection,
@@ -299,7 +302,8 @@ twenty times with every verifier that applies to its payload mode.
   applicable verifier, 80,000 in total.
 - **Result**: zero verdict flips and a maximum of one distinct verdict per
   response for VeriPen, literal-sum, 19-digit, keyword, and HTTP 2xx. The LLM
-  judge is the only verifier for which a flip is possible; it was not run.
+  judge was attempted but all calls errored on provider rate limits (0 valid
+  evaluations), so no flip data is available for the LLM judge.
 - **Interpretation**: the check measures invariance, not correctness. The
   adaptive `evaluate` trap is included, and VeriPen's `VERIFIED` verdict on it is
   stable but wrong; the false positive is reported in the negative-control

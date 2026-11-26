@@ -116,7 +116,7 @@ class CanaryOracle(BaseOracle):
         if http_error and not matched:
             observation += f"; HTTP status {response.status_code}"
 
-        ground_truth = self.ground_truth.check(canary, claim)
+        ground_truth_result = None
         excerpt = (header_text if matched_in_headers else text)[: self.response_excerpt_chars]
 
         return OracleResult(
@@ -131,8 +131,8 @@ class CanaryOracle(BaseOracle):
             latency_ms=response.elapsed_ms,
             matched_sum=matched,
             echo_detected=echo_detected,
-            ground_truth=ground_truth.executed,
-            ground_truth_detail=ground_truth.detail,
+            ground_truth=None,
+            ground_truth_detail=None,
             raw_observation=observation,
             response_excerpt=excerpt,
             metadata={

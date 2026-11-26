@@ -67,7 +67,6 @@ C:\veripen\
 │   ├── main.tex                  # Main thesis LaTeX source
 │   ├── references.bib            # Bibliography
 │   ├── main.pdf                  # Compiled thesis PDF (LaTeX)
-│   ├── VeriPen_X_Full_Thesis.pdf # Consolidated full thesis PDF (FPDF-generated)
 │   ├── chapters\                 # Individual chapter .tex files
 │   ├── appendices\               # Appendix .tex files
 │   ├── figures\                  # All thesis figures (PNG)
@@ -205,8 +204,8 @@ The `results\` directory contains output from pilot experiments that were previo
 ## 🔬 Research Contributions
 
 1. **Formal Attacker–Verifier Separation** — State-transition model M = ⟨S, A, T, O⟩ with assumptions A1–A3
-2. **Provable False-Positive Bound** — ε = L / (2^N − 1) < 1% (Proposition 1)
-3. **Cross-Vector Scope** — Command injection, SQL injection, insecure deserialization + out-of-band blind sinks
+2. **Provable False-Positive Bound** — ε = L · 2⁻⁶¹ ≈ 4.34 × 10⁻¹³ for L = 10⁶ and N = 62 (Proposition 1). Both nonces are sampled from the upper half of the 62-bit range, so the triangular sum distribution peaks at 2⁶² with probability 2⁻⁶¹.
+3. **In-Band Command Injection Scope** — PHP command injection (ThinkPHP, PHP-CGI) and Java OGNL/Groovy injection (Struts2, Elasticsearch). Out-of-band, blind, asynchronous, SQL injection, IDOR, XSS, and insecure deserialization are outside the demonstrated scope.
 4. **Verifier–Planner Isolation** — Nested 4-condition ablation with structured telemetry
 5. **Reproducible Artifacts** — Open-source implementation + benchmark dataset
 

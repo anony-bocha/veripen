@@ -150,6 +150,12 @@ class ExperimentRunner:
                 error = f"verifier exception: {type(exc).__name__}: {exc}"
                 break
 
+            # Independent ground-truth check: the harness (not the oracle)
+            # checks the marker file after the verifier returns its verdict.
+            gt_result = verifier.ground_truth.check(canary, claim)
+            result.ground_truth = gt_result.executed
+            result.ground_truth_detail = gt_result.detail
+
             results.append(result)
             feedback = Feedback.from_result(result, step=step)
             planner.update(feedback if spec.feedback.value == "structured" else self._raw_feedback(result))

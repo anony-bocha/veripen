@@ -3,6 +3,6 @@ services:
     image: vulhub/struts2:2.3.30
     container_name: veripen-struts2-s2045
     ports:
-      - "8083:8080"
+      - "127.0.0.1:8083:8080"
     mem_limit: 768m
     restart: "no"

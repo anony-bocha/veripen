@@ -64,16 +64,19 @@ def compute_metrics(steps: Iterable[dict[str, Any]]) -> dict[str, Any]:
     run_false_negative = 0
     run_steps: list[int] = []
     for run_steps_list in runs.values():
-        gt_any = any(_ground_truth(s) is True for s in run_steps_list)
-        verified_any = any(_is_verified(s) for s in run_steps_list)
-        if gt_any:
+        # Pair probe-level verdict with probe-level ground truth.
+        run_tp = sum(1 for s in run_steps_list if _is_verified(s) and _ground_truth(s) is True)
+        run_fn = sum(1 for s in run_steps_list if not _is_verified(s) and _ground_truth(s) is True)
+        run_fp = sum(1 for s in run_steps_list if _is_verified(s) and _ground_truth(s) is False)
+        run_tn = sum(1 for s in run_steps_list if not _is_verified(s) and _ground_truth(s) is False)
+        run_gt_any = any(_ground_truth(s) is True for s in run_steps_list)
+        run_verified_any = any(_is_verified(s) for s in run_steps_list)
+        if run_gt_any:
             run_gt_success += 1
-        if verified_any and gt_any:
+        if run_verified_any:
             run_oracle_success += 1
-        if verified_any and not gt_any:
-            run_false_positive += 1
-        if gt_any and not verified_any:
-            run_false_negative += 1
+        run_false_positive += run_fp
+        run_false_negative += run_fn
         run_steps.append(len(run_steps_list))
 
     return {

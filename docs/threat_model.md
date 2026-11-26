@@ -98,7 +98,7 @@ Pr(V | F) ≤ L / (2^N - 1).
 For `N=62` and a conservative `L = 10^6` bytes:
 
 ```
-Pr(V | F) ≤ 10^6 / (2^62 - 1) ≈ 2.2 × 10^-13.
+Pr(V | F) ≤ 10^6 · 2^-61 ≈ 4.34 × 10^-13.
 ```
 
 This is a per-probe bound, not a family-wise bound. The thesis reports it as a
