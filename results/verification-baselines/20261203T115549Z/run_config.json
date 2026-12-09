@@ -1,0 +1,8 @@
+{
+  "probes_per_block": 10,
+  "llm_judge": true,
+  "llm_model": "gemini/gemini-3.1-flash-lite",
+  "llm_temperature": 0.0,
+  "llm_max_tokens": 900,
+  "include_canary_in_judge": false
+}
