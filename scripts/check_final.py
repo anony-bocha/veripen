@@ -1,11 +1,20 @@
-from pathlib import Path
-for d in sorted(Path('/mnt/c/veripen/results/verification-baselines').iterdir()):
-    if d.is_dir():
-        f = d / 'probes_partial.jsonl'
-        n = len(f.read_text().splitlines()) if f.exists() else 0
-        print(f'{d.name}: {n} lines')
-for d in sorted(Path('/mnt/c/veripen/results/llm-loop-s2057').iterdir()):
-    if d.is_dir():
-        f = d / 'summaries.jsonl'
-        n = len(f.read_text().splitlines()) if f.exists() else 0
-        print(f'{d.name}: {n} summary rows')
+#!/usr/bin/env python3
+# Final verification - check all thesis sections for consistency
+
+with open("/mnt/c/veripen/thesis/chapters/05_evaluation.tex", "r") as f:
+    c5 = f.read()
+
+# Check key numbers match
+checks = [
+    ("159/159", "TP count"),
+    ("4.34\times10^{-13}", "FP bound"),
+    (r"2^{-(N-1)}", "exponent"),
+    ("159/159", "labelled TP"),
+    ("zero false positives", "FP count"),
+]
+
+for label, text in checks:
+    if text in c5:
+        print(f"FOUND: {label}")
+    else:
+        print(f"MISSING: {label}")
