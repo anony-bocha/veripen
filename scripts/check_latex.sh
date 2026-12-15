@@ -1,0 +1,1 @@
+wsl -d Ubuntu -- bash -c "ls -la /mnt/c/veripen/.TinyTeX/bin/x86_64-linux/pdflatex 2>/dev/null || echo 'NOT FOUND'"
