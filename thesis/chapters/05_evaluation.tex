@@ -671,8 +671,8 @@ Figure~\ref{fig:evidence-dashboard} (Appendix~\ref{app:dashboard}).
     \midrule
     RQ1 & FPR on non-executing probes; adaptive-trap FPR & 0/300 non-adaptive, 0/310 including S2-057; 100/100 adaptive \texttt{evaluate} (limitation). Table~\ref{tab:negative}, Figure~\ref{fig:verification-baselines}, \texttt{negative\_controls.json} \\
     RQ2 & Precision, recall, rejection precision; Wilson interval & 80/80 primary, 20/20 extension positive, 10/10 S2-057 rejection; Wilson lower bound 0.954. Tables~\ref{tab:primary}--\ref{tab:extension} \\
-    RQ3 & Mean and maximum probes per run & 1.0 primary; 2.0 overall extension; 4.0 S2-057; no discordant deterministic pair. LLM loop: 16 runs, mean 3.94 steps/run (max 4), 13 repeated payloads. Table~\ref{tab:rejection}; loop analysis at \path{results/loop-analysis/20261105T123541Z/} \\
-    RQ4 & Tokens and wall-clock latency & 0 tokens on 140 probes; 0.42 s primary; 0.55--0.60 s extension. LLM judge: 207,926 in + 22,412 out tokens on 401 valid verdicts (500-probe baseline). LLM planner loop: 16 runs on struts2-s2057, max 4 steps/run, no verification achieved. Table~\ref{tab:rejection} \\
+    RQ3 & Mean and maximum probes per run & 1.0 primary; 2.0 overall extension; 4.0 S2-057; no discordant deterministic pair. LLM loop: 80 runs across 6 sessions, mean 3.94 steps/run (max 4), 13 repeated payloads. Table~\ref{tab:rejection}; loop analysis at \path{results/loop-analysis/20261105T123541Z/} \\
+    RQ4 & Tokens and wall-clock latency & 0 tokens on 140 probes; 0.42 s primary; 0.55--0.60 s extension. LLM judge: 207,926 in + 22,412 out tokens on 401 valid verdicts (500-probe baseline). LLM planner loop: 80 runs on struts2-s2057, max 4 steps/run, no verification achieved. Table~\ref{tab:rejection} \\
     \bottomrule
   \end{tabular}
 \end{table}

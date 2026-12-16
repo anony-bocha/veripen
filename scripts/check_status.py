@@ -1,63 +1,50 @@
 #!/usr/bin/env python3
-# Check current state of key thesis sections
+# Check current state of key thesis tables
 
 import re
 
-with open("C:/veripen/thesis/chapters/03_methodology.tex", "r") as f:
-    c3 = f.read()
-
 with open("/mnt/c/veripen/thesis/chapters/05_evaluation.tex", "r") as f:
-    c5 = f.read()
+    c = f.read()
 
-with open("/mnt/c/veripen/thesis/chapters/06_conclusion.tex", "r") as f:
-    c6 = f.read()
-
-with open("/mnt/c/veripen/thesis/chapters/02_literature.tex", "r") as f:
-    c2 = f.read()
-
-print("=== CHAPTER 3 - Proposition 1 ===")
-# Find Proposition 1
-idx = c3.find("Proposition[Soundness")
-if idx >= 0:
-    print("  Proposition 1 found at line", c3[:idx].count("\n") + 1)
+# Check Table 5.7
+if "llm\_structured" in c and "llm\_raw" in c:
+    print("=== Table 5.7 (tab:llm-ablation) found ===")
+    # Show the table
+    start = c.find("\\begin{tabular}{@{}lrrrrrrrr@{}}")
+    end = c.find("\\end{tabular}", start)
+    if start >= 0 and end_idx := c.find("\\end{table}", start):
+        print(c[start:end+10])
 else:
-    print("  Proposition 1 NOT found")
+    print("Table 5.7 not found")
 
-# Check for triangular distribution
-if "triangular" in c3:
-    print("  Triangular distribution mentioned: YES")
+# Check Wilson intervals
+print("\n=== Checking Wilson intervals ===")
+if "0.910, 1.000" in c:
+    print("OK: 39/39 → [0.910, 1.000] found")
 else:
-    print("  Triangular distribution: NOT FOUND")
-
-if "2^{-(N-1)}" in c3 or "2^{-(N-1}" in c:
-    print("  Max probability 2^{-(N-1)}: FOUND")
+    print("MISSING: 0.910, 1.000")
+if "0.912, 1.000" in c:
+    print("OK: 40/40 → [0.912, 1.000] found")
 else:
-    print("  Max probability 2^{-(N-1)}: NOT FOUND")
-
-# Check LLM judge ground truth
-with open("/mnt/c/veripen/src/veripen/oracles/llm_judge.py", "r") as f:
-    llm = f.read()
-if "ground_truth=None" in llm:
-    print("\nLLM Judge: ground_truth=None - FIXED")
+    print("MISSING: 0.912, 1.000")
+if "0.976,1.000" in c:
+    print("OK: pooled [0.976,1.000] found")
 else:
-    print("LLM Judge: ground_truth check issue - NOT FIXED")
+    print("MISSING: pooled [0.976,1.000]")
 
-# Check harness
-with open("/mnt/c/veripen/src/veripen/benchmarks/harness.py", "r") as f:
-    h = f.read()
-if "ground_truth_checker = build_ground_truth" in h:
-    print("Harness: separate ground_truth_checker - FIXED")
+# Check Appendix E
+print("\n=== Checking Appendix E ===")
+with open("/mnt/c/veripen/thesis/appendices/e_proposal_compliance.tex", "r") as f:
+    app_e = f.read()
+if "4.34\\times10^{-13}" in c or "4.34\\times 10^{-13}" in c:
+    print("Appendix E: 4.34e-13 found")
 else:
-    print("Harness: ground truth not separated - NOT FIXED")
+    print("Appendix E: 4.34e-13 MISSING")
 
-if "ground_truth=NoGroundTruth()" in h:
-    print("Harness: NoGroundTruth passed to oracle - FIXED")
+# Check Appendix A (determinism)
+with open("/mnt/c/veripen/thesis/appendices/b_diagnostic.tex", "r") as f:
+    app_b = f.read()
+if "not run" in app_b.lower() or "not run" in app_b.lower():
+    print("Appendix D: 'not run' still present - needs fix")
 else:
-    print("Harness: NoGroundTruth not passed - NOT FIXED")
-
-if "ground_truth.check" not in h:
-    print("Harness: No direct gt.check() call - FIXED")
-else:
-    print("Harness: Still calls gt.check() directly - NOT FIXED")
-
-print("\nDone checking.")
+    print("Appendix D: OK - no 'not run'")
