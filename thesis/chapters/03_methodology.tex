@@ -233,6 +233,19 @@ rather than uniform distribution (both nonces are sampled from the upper half of
 the $62$-bit range), using $1/(2^N-1)$ would understate the maximum point
 probability ($2^{-62}$ rather than $2^{-61}$); the bound above uses the correct
 maximum point probability $2^{-61}$ at $S=3\cdot 2^{61}-1$.
+Assumption~\ref{ass:a2}: a target that evaluates the arithmetic expression
+without executing the command violates the assumption and can defeat the oracle.
+The \texttt{evaluate} reflection trap in the implementation is a concrete
+counterexample, and Chapter~\ref{ch:evaluation} reports it separately rather than
+hiding it.
+
+The proposal's bound $(L-D_S+1)/(2^N-1)$ is a position-counting variant. The
+union bound in \cref{eq:soundness} is used here because it is easier to defend
+and does not depend on overlap corrections. Because $S=X+Y$ follows a triangular
+rather than uniform distribution (both nonces are sampled from the upper half of
+the $62$-bit range), using $1/(2^N-1)$ would understate the maximum point
+probability ($2^{-62}$ rather than $2^{-61}$); the bound above uses the correct
+maximum point probability $2^{-61}$ at $S=3\cdot 2^{61}-1$.
 
 \section{Recall and Rejection Precision}
 \label{sec:method-recall}
