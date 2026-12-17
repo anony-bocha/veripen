@@ -28,7 +28,7 @@ deliverable.
   \midrule
   \endhead
   1 & Formalise Attacker--Verifier Separation as a 4-tuple state-transition model with deterministic invariant verification (Obj.~1, \S3.2) & Delivered & Section~\ref{sec:method-model}, 4-tuple definition \\
-  2 & Proposition~1: per-probe false-positive bound under A1--A3$'$ (\S3.2) & Delivered & Proposition~\ref{prop:soundness}; $2.2\times10^{-13}$ at $N=62$, $L=10^{6}$ \\
+  2 & Proposition~1: per-probe false-positive bound under A1--A3$'$ (\S3.2) & Delivered & Proposition~\ref{prop:soundness}; $4.34\times10^{-13}$ at $N=62$, $L=10^{6}$ \\
   3 & Proposition~2: conditional recall and rejection precision (\S3.2) & Delivered & Proposition~\ref{prop:recall}; rejection precision 10/10 on S2-057 \\
   4 & Proposition~3: loop elimination under steering compliance (\S3.2) & Delivered & Proposition~\ref{prop:loop}. Heuristic planner: S2-057 used 4.0 probes/run and 0/40 repeated payloads. Generative planner: 1.0 steps/run in both \texttt{det\_*} cells and 1.05 in both \texttt{llm\_*} cells; 13 of 63 loop-run probes repeated an earlier payload, showing steering is weak on S2-057 (Section~\ref{sec:eval-llm-ablation}) \\
   5 & Agent Blue: non-generative oracle using arithmetic canaries (Obj.~2, \S3.3) & Delivered & \texttt{oracles/canary.py}; 140 Docker probes; 51 tests \\
