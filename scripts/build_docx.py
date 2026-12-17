@@ -17,8 +17,8 @@ from docx.enum.section import WD_SECTION
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
-TEMPLATE = r"/mnt/c/Users/hplap/Downloads/Telegram Desktop/Selective_Cost_Aware_SHAP_Thesis_Complete_with_Appendices_A_D.docx"
-LOGO = r"/mnt/c/Users/hplap/Downloads/Telegram Desktop/logo.jpg"
+TEMPLATE = None
+LOGO = r"/mnt/c/veripen/thesis/logo.jpg"
 THESIS_DIR = r"/mnt/c/veripen/thesis"
 OUT = r"/mnt/c/veripen/thesis/main.docx"
 
@@ -162,7 +162,7 @@ def setup_cover(doc):
               align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
     para_text(doc, "College of Engineering", style="Normal", size=13,
               align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
-    para_text(doc, "Department of Cyber Security", style="Normal", size=13,
+    para_text(doc, "Department of Computer Science", style="Normal", size=13,
               align=WD_ALIGN_PARAGRAPH.CENTER, space_after=18)
 
     # Logo
@@ -183,14 +183,14 @@ def setup_cover(doc):
               align=WD_ALIGN_PARAGRAPH.CENTER, space_after=6)
     para_text(doc, "Supervisor: Gebremichael Girmay (Ph.D.)",
               style="Normal", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=16)
-    para_text(doc, "October 2026", style="Normal", size=12,
+    para_text(doc, "December 2026", style="Normal", size=12,
               align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
 
     doc.add_page_break()
 
 
 def build():
-    doc = Document(TEMPLATE)
+    doc = Document() if TEMPLATE is None else Document(TEMPLATE)
 
     # Remove all existing body content (keep styles/sectPr)
     body = doc.element.body
@@ -250,7 +250,7 @@ def build():
     add_heading_numbered(doc, 1, "Acknowledgements")
     para_text(doc,
         "I thank my supervisor, Gebremichael Girmay (Ph.D.), for guidance on the scope and "
-        "methodology of this work, and the Department of Cyber Security at the Ethiopian "
+        "methodology of this work, and the Department of Computer Science at the Ethiopian "
         "Defence University for the academic environment in which it was conducted. I also "
         "thank the maintainers of Vulhub, whose reproducible vulnerable applications made the "
         "controlled experiments possible.", align=WD_ALIGN_PARAGRAPH.JUSTIFY)
@@ -384,7 +384,7 @@ def build():
     cp.title = "VeriPen: Deterministic Exploit Verification for LLM-Based Autonomous Penetration Testing Agents"
     cp.author = "Yonatan Semate"
     cp.subject = "MSc Cyber Security Thesis"
-    cp.comments = "Ethiopian Defence University, Department of Cyber Security, October 2026"
+    cp.comments = "Ethiopian Defence University, Department of Computer Science, December 2026"
 
     doc.save(OUT)
     print("Saved", OUT)

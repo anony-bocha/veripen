@@ -100,9 +100,8 @@ verified successfully, while the pinned S2-057 showcase image did not enable the
 vulnerable namespace configuration and therefore contributed a negative case
 rather than an execution case.
 
-\paragraph{Formerly unrun LLM cells, now executed with scope caveats.} The
-LLM-as-judge and LLM-planner cells of the four-condition ablation were initially
-blocked on cloud API access and were later executed in full with a free-tier
+\paragraph{LLM cells executed with scope caveats.} The
+LLM-as-judge and LLM-planner cells of the four-condition ablation were executed with a free-tier
 cloud planner/judge (Gemini 3.1 Flash-Lite, temperature zero):
 159/159 labelled probes verified with zero false positives across all four
 cells, plus two documented judge-transient retries. The executed evidence is

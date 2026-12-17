@@ -566,7 +566,7 @@ rather than estimated.
 \label{sec:eval-stats}
 The primary paired comparison in the design is deterministic versus LLM verifier
 on the same target and run index. The heuristic-planner stage cannot compute it
-because its LLM cells were originally unavailable; the generative-planner stage
+because its LLM cells were quota-blocked; the generative-planner stage
 (Section~\ref{sec:eval-llm-ablation}) computes it directly, and the outcome is
 saturation: all four run-pair McNemar tests return $b=c=0$ and $p=1$, which is a
 statement about the absence of discordance, not evidence of equivalence. The
@@ -602,7 +602,7 @@ expected-sum check: the literal-sum, 19-digit, and HTTP-2xx baselines accepted
 missing all 100 positives. The repeated-evaluation check in
 Section~\ref{sec:eval-determinism} found no verdict change across 80,000
 evaluations of identical buffers. The analytical per-probe bound is
-$2.2 \times 10^{-13}$; the empirical one-sided 95\% upper bound from 0/310 is
+$L\cdot2^{-(N-1)}\approx4.34\times10^{-13}$ at $N=62$, $L=10^{6}$; the empirical one-sided 95\% upper bound from 0/310 is
 about 0.97\%. The adaptive \texttt{evaluate} trap defeated the oracle in 100/100
 probes, which confirms the stated boundary of response-only verification rather
 than a defect in the non-adaptive claim. The LLM-as-judge side of RQ1 is

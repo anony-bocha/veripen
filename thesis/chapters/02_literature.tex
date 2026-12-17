@@ -340,7 +340,7 @@ truth (Chapter~\ref{ch:methodology} and Chapter~\ref{ch:implementation}). The
 second gap is addressed by the canary protocol: the expected-sum match makes
 reflection distinguishable from execution (Section~\ref{sec:eval-baselines}).
 The third gap is addressed by a conditional analytical bound of
-$10^{6}/(2^{62}-1) \approx 2.2\times10^{-13}$ per probe (Section~\ref{sec:method-soundness}).
+$L\cdot2^{-(N-1)}\approx4.34\times10^{-13}$ per probe at $N=62$, $L=10^{6}$ (Section~\ref{sec:method-soundness}).
 One problem is \emph{not} addressed: a target that evaluates the canary expression
 without executing the command defeats any response-only verifier, whether
 deterministic or LLM-based (Section~\ref{sec:eval-threats}). The LLM-as-judge

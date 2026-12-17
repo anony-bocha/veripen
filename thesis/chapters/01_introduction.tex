@@ -149,7 +149,7 @@ demonstrates it, and the status of each line.
     \toprule
     Promise (contribution) & Gap & Artefact delivered & Measured evidence & Status \\
     \midrule
-    C1. Architectural pattern with a per-probe bound & G1, G3 & State-transition model, canary protocol, assumptions A1--A3, bound $10^{6}/(2^{62}-1)\approx2.2\times10^{-13}$ & Section~\ref{sec:method-soundness}; empirical counterpart 0/310 with a 95\% upper bound of 0.97\% & Delivered \\
+    C1. Architectural pattern with a per-probe bound & G1, G3 & State-transition model, canary protocol, assumptions A1--A3, bound $L\cdot2^{-(N-1)}\approx4.34\times10^{-13}$ at $N=62$, $L=10^{6}$ & Section~\ref{sec:method-soundness}; empirical counterpart 0/310 with a 95\% upper bound of 0.97\% & Delivered \\
     C2. Working non-generative oracle & G1, G2 & \texttt{CanaryOracle}, planner adapters, LLM-judge baseline, Docker harness, four trap modes, CLI, 51 unit tests & 80/80 and 20/20 verified probes, 0 model tokens, 0.42\,s per primary run & Delivered \\
     C3. Reproducible benchmark with independent ground truth & G2, G3 & Marker-file ground truth, 1,000-probe same-response corpus, JSONL trace format, pinned images & Sections~\ref{sec:eval-negative}--\ref{sec:eval-baselines}; artifacts listed in Appendix~\ref{app:reproducibility} & Delivered \\
     C4. Evaluation design that isolates the verifier & G1, G2, G3 & $2\times2$ verifier/feedback ablation, same-response verifier comparison, Wilson and rule-of-three inference & Tables~\ref{tab:primary}--\ref{tab:baselines}; 500 probes per verifier, 0/300 for \veripen against 100--200/300; full generative-planner ablation 159/159 labelled probes, 0 FP & Delivered \\
@@ -157,9 +157,7 @@ demonstrates it, and the status of each line.
   \end{tabular}
 \end{table}
 
-The LLM-as-judge comparison was at one point the known open cell: it is
-specified, implemented, and unit tested, and after a cloud API key became
-available every ablation cell was executed with the generative planner
+The LLM-as-judge comparison is specified, implemented, and unit tested, and every ablation cell was executed with the generative planner
 (Section~\ref{sec:eval-llm-ablation}). One limitation remains deliberately open:
 the adaptive-adversary row in Table~\ref{tab:improvements} is a documented
 failure of the response-only channel rather than a solved problem. Both are
