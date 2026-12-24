@@ -424,7 +424,7 @@ The \emph{keyword} baseline accepts common success strings such as \texttt{uid=}
 baseline accepts any 2xx response. All five are deterministic and use no model
 tokens, so the comparison is not confounded by sampling variance. Precision,
 recall, FPR, and rejection precision use the definitions in
-Section~\ref{sec:method-recall}; the baseline table reports recall and FPR, while
+Section~\ref{sec:metrics}; the baseline table reports recall and FPR, while
 the end-to-end tables report the remaining metrics.
 
 \begin{table}[H]
@@ -506,8 +506,8 @@ to the non-adaptive setting where no negative probe can echo $S$.
 \paragraph{What this comparison does and does not show.}
 The baselines are mechanism implementations on the same responses, not full
 re-implementations of PentestAgent or PentestGPT; the table therefore isolates the
-verification decision, not end-to-end task success. The LLM-judge row is now
-measured (Section~\ref{sec:eval-baselines}): its 25\% non-adaptive FPR shows that
+verification decision, not end-to-end task success. The LLM-judge row is reported
+in Section~\ref{sec:eval-baselines}: its 25\% non-adaptive FPR shows that
 an LLM judge is not a sound substitute for the canary oracle on this corpus. Within
 that scope, the result is direct evidence that expression substitution and the
 expected-sum match do the work, rather than the choice of a canary-shaped payload.
@@ -515,7 +515,7 @@ expected-sum match do the work, rather than the choice of a canary-shaped payloa
 \section{Determinism under Repeated Evaluation}
 \label{sec:eval-determinism}
 The proposal promised a comparison of verifier verdicts across repeated
-invocations on identical response buffers (Section~3.3). The deterministic half
+invocations on identical response buffers (\cref{sec:method-data}). The deterministic half
 of that comparison is reported in Table~\ref{tab:determinism}. Each of the 1,000
 benchmark responses was held fixed and evaluated twenty times by every verifier
 that applies to its payload mode, giving 80,000 verdict evaluations in total.
@@ -628,7 +628,7 @@ configuration. The only multi-step case is S2-057 in the extension study: ten
 runs used four probes each (forty probes), none of the forty payloads repeated an
 earlier payload in the same run, and all forty probes were rejected (thirty with
 \texttt{CANARY\_ABSENT} and ten with \texttt{CANARY\_ECHO\_ONLY}); the artifact is
-\texttt{results/loop-analysis/20261028T134042Z/loop\_analysis.json}. This bounds
+\texttt{results/loop-analysis/20261105T123541Z/loop\_analysis.json}. This bounds
 the degenerative-loop count at zero for this planner, but it does not test
 feedback steering, because the heuristic planner advances a scripted variant list
 and ignores the rejection code. The LLM-planner loop check was executed on
@@ -639,8 +639,8 @@ struts2-s2057 across \texttt{det\_structured} and \texttt{det\_raw}
 negative target and no run achieved verification. 13 of 63 probes repeated an
 earlier payload in the same run (12 of 16 runs), showing the LLM planner does
 re-enter dead branches on this target; the artifact is
-\texttt{results/llm-loop-s2057/20261104T121616Z/} with analysis in
-\texttt{results/loop-analysis/20261104T123106Z/loop\_analysis.json}.
+\texttt{results/llm-loop-s2057/20261105T122540Z/} with analysis in
+\texttt{results/loop-analysis/20261105T123541Z/loop\_analysis.json}.
 
 \paragraph{RQ4 (Cost).} The deterministic oracle used zero model tokens in all
 140 experimental probes. Mean wall-clock latency was 0.42 s per primary run and

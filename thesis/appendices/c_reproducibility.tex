@@ -5,6 +5,8 @@
   \item Windows 11 with WSL2 Ubuntu, Docker Engine reachable from WSL.
   \item Code at \texttt{C:\textbackslash veripen}, accessed as
   \texttt{/mnt/c/veripen}.
+  \item Repository: \url{https://github.com/anony-bocha/veripen}, commit
+  \texttt{a25123b}.
   \item Python 3.11+ virtual environment in \texttt{.venv}.
   \item Five pinned Vulhub images pulled (Section~\ref{sec:eval-setup}).
 \end{itemize}
@@ -58,6 +60,13 @@ to \texttt{/mnt/c/veripen}.
   \item Defence handout: \path{docs/defense_evidence_dashboard.pdf}.
   \item Manuscript: \path{thesis/main.pdf}.
 \end{itemize}
+
+\paragraph{Note on directory naming.}
+The directory \texttt{results/command-injection-pilot/} contains the primary
+command-injection results despite its name; it was created during pilot testing
+and retained as the canonical artifact set. All later directories
+(\texttt{extension-targets}, \texttt{verification-baselines}, \texttt{ablation},
+etc.) use descriptive names.
 
 \section{Artifact Checklist}
 \begin{itemize}[leftmargin=1.4em]

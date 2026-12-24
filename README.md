@@ -1,7 +1,8 @@
 # VeriPen — Deterministic Exploit Verification for LLM-Based Autonomous Penetration Testing Agents
 
 **Cross-Vector Attacker–Verifier Separation Framework**  
-MSc Thesis — Department of Computer Science and Engineering
+MSc Thesis — Department of Computer Science and Engineering  
+Repository: https://github.com/anony-bocha/veripen
 
 ---
 

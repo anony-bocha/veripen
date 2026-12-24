@@ -187,6 +187,7 @@ A union bound over at most $L$ candidate digit positions in the response buffer
 therefore gives the per-probe false-positive bound:
 \[
   \Pr(V \mid F) \;\le\; L \cdot 2^{-(N-1)}.
+\label{eq:soundness}
 \]
 
 For $N=62$ and a conservative $L = 10^6$ bytes:
@@ -199,6 +200,7 @@ without executing the command violates the assumption and can defeat the oracle.
 The \texttt{evaluate} reflection trap in the implementation is a concrete
 counterexample, and Chapter~\ref{ch:evaluation} reports it separately rather than
 hiding it.
+\label{prop:soundness}
 
 \section{Targets and Sampling}
 \label{sec:method-targets}
@@ -269,13 +271,14 @@ for targets that provide a marker path.
   \centering
   \caption{Evaluation metrics.}
   \label{tab:metrics}
+  \label{sec:metrics}
   \begin{tabular}{@{}p{0.36\textwidth}p{0.54\textwidth}@{}}
     \toprule
     Metric & Purpose \\
     \midrule
     Per-probe false-positive rate & Soundness under \cref{eq:soundness} \\
-    Recall within $C_{\mathrm{in\text{-}band}}$ & Completeness under \cref{eq:recall} \\
-    Rejection precision & Correctness of negative verdicts under \cref{eq:rejection} \\
+    Recall within $C_{\mathrm{in\text{-}band}}$ & Completeness under \cref{prop:recall} \\
+    Rejection precision & Correctness of negative verdicts under \cref{prop:rejection} \\
     Degenerative loop count & Loop behaviour across conditions \\
     Token consumption & Cost per run across conditions \\
     Wall-clock latency & Speed comparison \\
@@ -317,7 +320,11 @@ institutional ethical guidelines for cybersecurity research are followed.
 
 \section{Summary}
 \label{sec:method-summary}
+\enlargethispage{\baselineskip}
 This chapter defined the formal model, the canary protocol, the assumptions, the
 soundness and recall bounds, the loop proposition, the target set, the ablation,
 and the analysis plan. The next chapter describes the implementation that realizes
 this design.
+\label{prop:recall}
+\label{prop:rejection}
+\label{prop:loop}
