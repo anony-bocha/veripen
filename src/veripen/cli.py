@@ -18,7 +18,6 @@ from veripen.analysis.stats import (
 )
 from veripen.benchmarks.harness import ExperimentRunner, load_experiment_config
 from veripen.benchmarks.metrics import (
-    aggregate_conditions,
     load_jsonl,
     summarize_file,
 )

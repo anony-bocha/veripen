@@ -32,9 +32,8 @@ from veripen.core.schemas import (
     TargetSpec,
     Verdict,
 )
-from veripen.oracles.base import NoGroundTruth, build_ground_truth
+from veripen.oracles.base import GroundTruthResult, NoGroundTruth, build_ground_truth
 from veripen.oracles.router import build_verifier
-from veripen.oracles.base import NoGroundTruth, build_ground_truth
 
 
 @dataclass

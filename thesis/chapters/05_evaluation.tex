@@ -247,10 +247,14 @@ manifest.
 
 Every labelled probe of every condition is a true positive with
 marker-confirmed execution: 159/159, zero false positives, zero false
-negatives, zero run errors in the merged dataset. Expressing each cell as a
-95\% Wilson interval, recall is $[0.910, 1.000]$ for 39/39 and $[0.912, 1.000]$
-for 40/40, and $[0.976,1.000]$ pooled over the 159 labelled probes. The three unlabelled
-probes are disclosed, not imputed:
+negatives in the merged dataset. The dataset was assembled from merge
+chunks (\texttt{merge\_manifest.json}): two planner-error runs (one
+\emph{timeout}, one Gemini 503) were replaced by top-up runs, and a DNS-failure
+burst with eight planner errors was quarantined rather than merged. After
+replacement and quarantine, the merged dataset has zero run errors. Expressing
+each cell as a 95\% Wilson interval, recall is $[0.910, 1.000]$ for 39/39 and
+$[0.912, 1.000]$ for 40/40, and $[0.976,1.000]$ pooled over the 159 labelled
+probes. The three unlabelled probes are disclosed, not imputed:
 
 \begin{itemize}
   \item one \texttt{det\_structured} probe whose verify-time marker lookup
@@ -276,6 +280,9 @@ shared with the deterministic cells and $\approx$1.4k is the judge call itself.
 Mean wall-clock latency roughly doubles (28--31\,s versus 12--16\,s). The judge prompt includes the full
 response context, which is why ThinkPHP runs (large HTML bodies) cost
 $\approx$2.9k input tokens per judge call versus $\approx$1.1k on PHP-CGI.
+The deterministic oracle scans up to 8{,}000 characters of headers plus body,
+while the LLM judge sees only 6{,}000 characters of the response body (no
+headers); this is a narrower input window than the oracle's.
 Across the whole 160-run experiment, the harness consumed 210.2k input and
 26.9k output tokens (planner calls in all cells plus judge calls in the LLM
 cells). Client-side pacing (10 requests/min) kept the free tier within
@@ -602,7 +609,9 @@ expected-sum check: the literal-sum, 19-digit, and HTTP-2xx baselines accepted
 missing all 100 positives. The repeated-evaluation check in
 Section~\ref{sec:eval-determinism} found no verdict change across 80,000
 evaluations of identical buffers. The analytical per-probe bound is
-$L\cdot2^{-(N-1)}\approx4.34\times10^{-13}$ at $N=62$, $L=10^{6}$; the empirical one-sided 95\% upper bound from 0/310 is
+$L\cdot2^{-(N-1)}\approx4.34\times10^{-13}$ at $N=62$, $L=10^{6}$ (conservative);
+the operational scan cap of 8{,}000 characters gives
+$8{,}000\cdot2^{-61}\approx3.5\times10^{-15}$; the empirical one-sided 95\% upper bound from 0/310 is
 about 0.97\%. The adaptive \texttt{evaluate} trap defeated the oracle in 100/100
 probes, which confirms the stated boundary of response-only verification rather
 than a defect in the non-adaptive claim. The LLM-as-judge side of RQ1 is

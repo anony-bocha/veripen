@@ -127,10 +127,12 @@ oracle may return \textsc{Absent} (a false negative), not \textsc{Verified}.
 
 \begin{assumption}[No canary leakage]
 \label{ass:a3prime}
-The rendered request contains neither $S$ nor an encoding of $S$. The
-implementation enforces this at runtime. The nonces and the expected sum are
-generated after the planner's payload is fixed and are never returned to the
-planner.
+The rendered request contains neither the decimal sum $S$ nor a
+percent-encoding of $S$.  The implementation enforces this at runtime via the
+\texttt{assert\_no\_canary\_leak} guard, which rejects any rendered payload
+containing the decimal digits of $S$ or their percent-encoded form.  The nonces
+and the expected sum are generated after the planner's payload is fixed and are
+never returned to the planner.
 \end{assumption}
 
 \begin{assumption}[Canary syntax validity]
@@ -192,10 +194,12 @@ therefore gives the per-probe false-positive bound:
 \label{eq:soundness}
 \]
 
-For $N=62$ and a conservative $L = 10^6$ bytes:
+For $N=62$ and the code's response-scan cap of $L = 8{,}000$ characters:
 \[
-  \Pr(V \mid F) \;\le\; 10^6 \cdot 2^{-61} \;\approx\; 4.34\times10^{-13}.
+  \Pr(V \mid F) \;\le\; 8{,}000 \cdot 2^{-61} \;\approx\; 3.5\times10^{-15}.
 \]
+The conservative $L = 10^{6}$ figure sometimes quoted gives $4.34\times10^{-13}$;
+the operational bound uses the actual 8{,}000-character scan cap.
 \end{proposition}
 This is a per-probe bound, not a family-wise bound. It is conditional on
 Assumption~\ref{ass:a2}: a target that evaluates the arithmetic expression

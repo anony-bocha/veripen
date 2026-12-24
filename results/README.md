@@ -13,7 +13,9 @@ below; older exploratory runs are kept for provenance but are not cited.
 | `extension-targets/20261019T140131Z/` | Extension study: S2-045, Elasticsearch 1.4.2, S2-057, 10 runs each | 20 TP + 10 TN, 0 FP/FN; S2-057 negative case |
 | `ablation/gemini-final-160/` | Four-condition generative-planner ablation using Gemini 3.1 Flash-Lite, temperature 0 | 160 runs, 162 probes, 159 labelled TP, 0 probe-level FP/FN, 3 unlabelled infrastructure probes |
 | `negative_controls/20261019T131645Z/` | Local stress test, 100 probes per block | mock 100/100; reflect/truncate/error 0 verified; evaluate 100/100 false positives (adaptive limitation) |
-| `verification-baselines/20261020T062139Z/` | Same-response verifier comparison, 5 blocks x 100 probes x 2 payload modes | VeriPen 100/100 recall and 0/300 non-adaptive FP; literal-sum, 19-digit, and HTTP-2xx baselines 200/300 FP; keyword 0/100 recall and 100/300 FP; evaluate 100/100 for the sum-reading verifiers (keyword 0/100 with zero recall) |
+| `verification-baselines/20261103T081904Z/` | Same-response verifier comparison, 5 blocks x 100 probes x 2 payload modes | VeriPen 100/100 recall and 0/300 non-adaptive FP; literal-sum, 19-digit, and HTTP-2xx baselines 200/300 FP; keyword 0/100 recall and 100/300 FP; evaluate 100/100 for the sum-reading verifiers (keyword 0/100 with zero recall) |
+| `llm-loop-s2057/20261105T122540Z/` | LLM-planner loop check on struts2-s2057 | 16 runs, mean 3.94 steps/run, 13 of 63 probes repeated a payload |
+| `determinism/20261103T095548Z` | Determinism comparison across repeated invocations | 80,000 evaluations, 0 verdict flips for deterministic verifiers |
 
 ## Superseded exploratory runs
 
