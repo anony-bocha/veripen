@@ -81,11 +81,12 @@ S2-057 traces bound the repeat count at zero, but the heuristic planner does
 not read feedback content); the generative-planner stage supplies the direct
 evidence, with a \texttt{RETRY} recommendation followed in both feedback modes.
 A fifth deviation is a resource limit rather than a design gap: the LLM-planner
-loop check on struts2-s2057 and the LLM side of the determinism comparison were
-attempted after the ablation, but the Gemini free-tier daily quota (500 requests)
-was exhausted by the earlier baseline run, so all subsequent LLM calls errored
-with HTTP 429 and no valid LLM-planner or LLM-judge-repeat evaluations were
-produced. Rows~9 and~23 are now delivered with the measured numbers reported in
+loop check on struts2-s2057 completed before the quota was exhausted (16 runs,
+mean 3.94 steps/run, 13 of 63 probes repeated an earlier payload; Section~\ref{sec:eval-llm-ablation}). The remaining deviation is limited to the LLM-judge
+side of the determinism comparison: after the ablation consumed the Gemini
+free-tier daily quota (500 requests), the LLM-judge determinism repeats errored
+with HTTP 429 and no valid LLM-judge-repeat evaluations were produced.
+Rows~9 and~23 are delivered with the measured numbers reported in
 Sections~\ref{sec:eval-determinism} and~\ref{sec:eval-baselines}. Every other
 commitment in the proposal is delivered and points to a numbered section,
 table, or artifact.

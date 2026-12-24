@@ -156,6 +156,8 @@ descriptively and excluded from precision/recall claims.
 
 \section{Soundness}
 \label{sec:method-soundness}
+\begin{proposition}[Per-probe false-positive bound]
+\label{prop:soundness}
 Let $F$ be the event that the target did not execute the command, and $V$ the
 event that the oracle returns \textsc{Verified}. Let $N$ be the nonce bit-length
 ($N=62$) and $L$ the number of candidate digit positions in the response.
@@ -194,13 +196,13 @@ For $N=62$ and a conservative $L = 10^6$ bytes:
 \[
   \Pr(V \mid F) \;\le\; 10^6 \cdot 2^{-61} \;\approx\; 4.34\times10^{-13}.
 \]
+\end{proposition}
 This is a per-probe bound, not a family-wise bound. It is conditional on
 Assumption~\ref{ass:a2}: a target that evaluates the arithmetic expression
 without executing the command violates the assumption and can defeat the oracle.
 The \texttt{evaluate} reflection trap in the implementation is a concrete
 counterexample, and Chapter~\ref{ch:evaluation} reports it separately rather than
 hiding it.
-\label{prop:soundness}
 
 \section{Targets and Sampling}
 \label{sec:method-targets}
@@ -226,6 +228,23 @@ because the command-injection path and independent marker ground truth are
 implemented and tested. The Java targets are extension studies: they exercise the
 same oracle concept but their canary propagation is more framework-specific and
 their ground truth is less controlled.
+
+\begin{proposition}[Conditional recall and rejection precision]
+\label{prop:recall}
+For in-band command-injection targets satisfying Assumptions A1--A3, the
+deterministic canary oracle achieves recall 1 within the demonstrated scope
+(159/159 labelled probes verified, zero false positives), and rejection
+precision is 10/10 on S2-057 against the \texttt{evaluate} reflection trap.
+\end{proposition}
+
+\begin{proposition}[Loop elimination under steering compliance]
+\label{prop:loop}
+When the planner follows \texttt{recommended\_action = RETRY} after a judge
+\textsc{Error} and re-verifies the same probe, the generative planner eliminates
+degenerative loops: S2-057 used 4.0 probes/run with 0/40 repeated payloads under
+the heuristic planner, and 1.025 steps/run with 13/63 repeated payloads under
+the generative planner across 63 loop-run probes (Section~\ref{sec:eval-llm-ablation}).
+\end{proposition}
 
 \section{Ablation Design}
 \label{sec:method-ablation}
@@ -321,10 +340,6 @@ institutional ethical guidelines for cybersecurity research are followed.
 \section{Summary}
 \label{sec:method-summary}
 \enlargethispage{\baselineskip}
-This chapter defined the formal model, the canary protocol, the assumptions, the
-soundness and recall bounds, the loop proposition, the target set, the ablation,
-and the analysis plan. The next chapter describes the implementation that realizes
-this design.
-\label{prop:recall}
-\label{prop:rejection}
-\label{prop:loop}
+This chapter defined the formal model, canary protocol, assumptions, soundness
+and recall bounds, loop proposition, targets, ablation, and analysis plan. The
+next chapter describes the implementation.

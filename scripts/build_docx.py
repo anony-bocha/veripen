@@ -20,7 +20,7 @@ from docx.oxml import OxmlElement
 TEMPLATE = None
 LOGO = r"/mnt/c/veripen/thesis/logo.jpg"
 THESIS_DIR = r"/mnt/c/veripen/thesis"
-OUT = r"/mnt/c/veripen/thesis/main.docx"
+OUT = r"C:\veripen\thesis\main.docx"
 
 CHAPTERS = [
     ("chapters/01_introduction.tex", "CHAPTER ONE: INTRODUCTION"),

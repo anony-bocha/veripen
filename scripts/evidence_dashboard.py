@@ -283,7 +283,7 @@ def build_cards(style: str, primary_tp: int, primary_probes: int, extension_tp: 
             (f"{extension_tp}/{extension_positive}", "extension probes",
              "S2-045 and\nElasticsearch", TEAL),
             (f"0/{labelled_nonadaptive}", "non-adaptive\nfalse positives",
-             "95% upper bound 0.97%\n" + r"analytical $2.2\times10^{-13}$", TEAL),
+             "95% upper bound 0.97%\n" + r"analytical $4.34\times10^{-13}$", TEAL),
             (f"{adaptive_fp}/100", "adaptive trap\nfalse positives",
              "reported as a\nlimitation", RED),
         ]
@@ -293,7 +293,7 @@ def build_cards(style: str, primary_tp: int, primary_probes: int, extension_tp: 
         (f"{extension_tp}/{extension_positive}", "extension probes verified",
          "S2-045 and Elasticsearch 1.4.2", TEAL),
         (f"0/{labelled_nonadaptive}", "non-adaptive false positives",
-         "95% upper bound 0.97%\n" + r"analytical bound $2.2\times10^{-13}$", TEAL),
+         "95% upper bound 0.97%\n" + r"analytical bound $4.34\times10^{-13}$", TEAL),
         (f"{adaptive_fp}/100", "adaptive trap false positives",
          "reported as a limitation", RED),
     ]
